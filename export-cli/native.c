@@ -566,11 +566,13 @@ static matteValue_t wyvern_gate__native__writeDataText(
                 matteString_t * msg = matte_string_create_from_c_str("Could not save text data to %s\n", matte_string_get_c_str(path));
                 matte_vm_raise_error_string(vm, msg);
                 matte_string_destroy(msg);
+                matte_string_destroy(path);
                 return matte_store_new_value(store);
             }
             fprintf(f, "%s", str);
             fclose(f);
         }
+        matte_string_destroy(path);
     }
     return matte_store_new_value(store);
     
@@ -608,6 +610,7 @@ static matteValue_t wyvern_gate__native__readDataText(
         matte_string_destroy(str);
         return v;
     }
+    matte_string_destroy(path);
     matteArray_t * arr = matte_array_create(1);
     char * b = malloc(4096);
     uint32_t count;
@@ -694,6 +697,12 @@ static matteValue_t wyvern_gate__native__listDataText(
 
     matteValue_t linesOutV = matte_store_new_value(store);
     matte_value_into_new_object_array_ref(store, &linesOutV, linesOut);
+    uint32_t len = matte_array_get_size(linesOut);
+    for(i = 0; i < len; ++i) {
+        matte_store_recycle(store, matte_array_at(linesOut, matteValue_t, i));
+    }
+    matte_array_destroy(linesOut);
+
     return linesOutV;
 }
 
@@ -837,6 +846,9 @@ static matteValue_t wyvern_gate__native__canvas__resize(
     matteStore_t * store = matte_vm_get_store(vm);
     cr->width = matte_value_as_number(store, args[0]);
     cr->height = matte_value_as_number(store, args[1]);
+    
+    if (cr->width < 1) cr->width = 1;
+    if (cr->height < 1) cr->height = 1;
     
     free(cr->canvas);
     cr->canvas = (uint32_t*)calloc(sizeof(uint32_t), cr->width * cr->height);
@@ -1660,7 +1672,10 @@ static matteValue_t wyvern_gate__native__renderLines(
     uint32_t i;
     for(i = 0; i < size; ++i) { 
         matteValue_t line = matte_value_object_access_index(store, args[0], i);
-        if (matte_value_type(line) != MATTE_VALUE_TYPE_STRING) continue;
+        if (matte_value_type(line) != MATTE_VALUE_TYPE_STRING) {
+            matte_store_recycle(store, line);
+            continue;
+        }
         
         const matteString_t * lineS = matte_value_string_get_string_unsafe(store, line);
         
@@ -1669,6 +1684,7 @@ static matteValue_t wyvern_gate__native__renderLines(
         #else
             printf("%s\n", wyvern_gate__native__renderLines_color_filter(vm, store, keys, args[1], lineS));
         #endif
+        matte_store_recycle(store, line);
     }
     #ifdef WYVERN_NCURSES
         refresh();
@@ -2050,6 +2066,7 @@ static matteValue_t wyvern_gate__native__canvas__columnsToLines(
         matte_string_destroy(matte_array_at(lines, matteString_t *, i));
         
         matte_value_object_push(store, output, line);
+        matte_store_recycle(store, line);
     }
 
     matte_array_destroy(lines);
@@ -2110,6 +2127,7 @@ static void pushToScreen(
     if (!matte_value_is_function(onCommit)) return;
     matteValue_t lines_output = matte_store_new_value(store);
     matte_value_into_new_object_ref(store, &lines_output);
+    matte_value_object_push_lock(store, lines_output);
     
     uint32_t row, n;
     for(row = 0; row < cr->height; ++row) {
@@ -2124,6 +2142,7 @@ static void pushToScreen(
         matte_string_destroy(next);
         
         matte_value_object_push(store, lines_output, nextV);
+        matte_store_recycle(store, nextV);
     }
 
     
@@ -2150,6 +2169,7 @@ static void pushToScreen(
             NULL
         );     
     }
+    matte_value_object_pop_lock(store, lines_output);
      
 }
 

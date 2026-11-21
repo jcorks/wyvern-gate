@@ -39,7 +39,7 @@
 @:mapSizeW  = 38;
 @:mapSizeH  = 16;
 
-@:BUFFER_SPACE = 80;
+@:BUFFER_SPACE = 30;
 
 @:EPSILON = 0.000001;
 
@@ -81,7 +81,7 @@
 
 
 
-@:generateTerrain_phase1::(out, map, width, height, symbols, symbolList, areas) {
+@:generateTerrain_phase1::(out, map, scenery, wall, width, height, symbols, symbolList, areas) {
   
   for(0, SEED_COUNT(width, height))::(i) {
     @:xSeed = BUFFER_SPACE + (random.number() * width)->round;
@@ -112,7 +112,7 @@
   }
 }
 
-@:generateTerrain_phase2::(out, map, width, height, symbols, symbolList) {
+@:generateTerrain_phase2::(out, map, scenery, wall, width, height, symbols, symbolList) {
 
 
   @xIncr = 1;
@@ -156,7 +156,7 @@
 }
 
 
-@:generateTerrain_landscape_phase1::(out, map, width, height, symbols, symbolList) {
+@:generateTerrain_landscape_phase1::(out, map, scenery, wall, width, height, symbols, symbolList) {
   @:SEED_LANDSCAPE_COUNT = ((width*height)**0.5) / 2.5
   
 
@@ -221,7 +221,7 @@
   }
 }
 
-@:generateTerrain_landscape_phase2::(out, map, width, height, symbols, symbolList) {
+@:generateTerrain_landscape_phase2::(out, map, scenery, wall, width, height, symbols, symbolList) {
   // fill gaps
   
   for(0, SEED_FILL_ITER)::(i) {
@@ -260,37 +260,35 @@
   }
 }
 
-@:generateTerrain_finalize1::(out, map, width, height, widthFull, heightFull, symbols, symbolList, land, spire, spireEnd, border) {
+@:generateTerrain_finalize1::(out, map, scenery, wall, width, height, widthFull, heightFull, symbols, symbolList, land, spire, spireEnd, air, border) {
         
   @:table = out;
 
   for(0, heightFull) ::(y) {
     for(0, widthFull) ::(x) {
-      @:val = table[x + (width + BUFFER_SPACE*2) * y];
+      @:val = table[x + (widthFull) * y];
       when(val == empty) empty;
-      map.setSceneryIndex(
-        x:x,
-        y:y,
-        symbol:val
-      );
+      scenery[x + y*widthFull] = val;
     }
   }
+  
+
   
 
   // finally, border out bottoms and extend 
   for(0, heightFull) ::(y) {
     for(0, widthFull) ::(x) {
-      @:val = map.sceneryAt(x, y);
-      @:below = map.sceneryAt(x, y:y+1);
-      @:belowbelow = map.sceneryAt(x, y:y+2);
+      @:val = scenery[x+y*widthFull];
+      @:below = scenery[x+(y+1)*widthFull];
+      @:belowbelow = scenery[x+(y+2)*widthFull];
 
 
-      if (val != '▓' && val != '░' && val != '▒' && below == '▓') ::<= {
+      if (val != air && val != spire && val != spireEnd && below == air) ::<= {
         @iter = y;
-        if (belowbelow == '▓') ::<= {
-          map.setSceneryIndex(x, y:iter, symbol:border);
+        if (belowbelow == air) ::<= {
+          scenery[x + iter*widthFull] = border;
         } else ::<= {
-          map.setSceneryIndex(x, y:iter, symbol:land);
+          scenery[x + iter*widthFull] = land;
         }
         iter += 1;
         
@@ -305,17 +303,17 @@
         
         ::? {
           for(0, len) ::(i) {
-            @:next = map.sceneryAt(x, y:iter);
-            if (next == '▓')
-              map.setSceneryIndex(x, y:iter, symbol:spire)
+            @:next = scenery[x + iter*widthFull];
+            if (next == air)
+              scenery[x + iter*widthFull] = spire
             else
               send();
             iter += 1;
           }
           for(0, lenSecondary) ::(i) {
-            @:next = map.sceneryAt(x, y:iter);
-            if (next == '▓')
-              map.setSceneryIndex(x, y:iter, symbol:spireEnd)
+            @:next = scenery[x + iter*widthFull];
+            if (next == air)
+              scenery[x + iter*widthFull] = spireEnd
             else
               send();
             iter += 1;
@@ -327,8 +325,8 @@
   }        
 }
 
-@:generateTerrain_connect::(out, map, width, height, widthFull, heightFull, symbols, symbolList, land, areas) {
-
+@:generateTerrain_connect::(out, map, scenery, wall, width, height, widthFull, heightFull, symbols, symbolList, land, areas) {
+  return empty;
   
   
   // now that we have the list..... form groups
@@ -436,9 +434,9 @@
     @yto   = to.y;
 
     @:freeSpace::(x, y, ch) {
-      if (map.isWalled(x, y)) ::<= {
-        map.setSceneryIndex(x, y, symbol:ch);
-        map.disableWall(x, y);
+      if (wall[x + y*widthFull]) ::<= {
+        scenery[x + y*widthFull] = ch;
+        wall[x + y*widthFull] = false;
       }
     }
     
@@ -490,25 +488,25 @@
 }
 
 
-@:generateTerrain_cleanup::(out, map, width, height, widthFull, heightFull, symbols, symbolList, land) {
+@:generateTerrain_cleanup::(map, out, scenery, wall, width, height, widthFull, heightFull, symbols, symbolList, air, spire, spireEnd, land) {
 
-
+  @space = map.addScenerySymbol(character:' ');
   // some places might have "holes" that need work.
   for(0, 2) ::(i) {
     for(0, heightFull) ::(y) {
       for(0, widthFull) ::(x) {
-        @:val = map.sceneryAt(x, y);
+        @:val = scenery[x + y * widthFull];
              
-        when(val == '▓' || val == ' ') empty;
+        when(val == air || val == space) empty;
         if (
           (
-            (if (map.sceneryAt(x:x-1, y) == ' ') 1 else 0) +
-            (if (map.sceneryAt(x:x+1, y) == ' ') 1 else 0) +
-            (if (map.sceneryAt(x, y:y-1) == ' ') 1 else 0) +
-            (if (map.sceneryAt(x, y:y+1) == ' ') 1 else 0)
+            (if (scenery[x-1 + y*widthFull] == space) 1 else 0) +
+            (if (scenery[x+1 + y*widthFull] == space) 1 else 0) +
+            (if (scenery[x + (y-1)*widthFull] == space) 1 else 0) +
+            (if (scenery[x + (y+1)*widthFull] == space) 1 else 0)
           ) >= 3
         )
-          map.setSceneryIndex(x, y, symbol:land);
+          scenery[x + (y)*widthFull] = land;
       
         
       }
@@ -517,11 +515,11 @@
   
   for(0, heightFull) ::(y) {
     for(0, widthFull) ::(x) {
-      @:scen = map.sceneryAt(x, y);
-      if (scen == '▓' ||
-          scen == '▒' ||
-          scen == '░') 
-        map.enableWall(x, y);
+      @:scen = scenery[x + (y)*widthFull];
+      if (scen == air ||
+          scen == spireEnd ||
+          scen == spire)
+        wall[x + y*widthFull] = true; 
     }
   }
 }
@@ -530,28 +528,23 @@
 
 
 
-@:clearScenery::(map, x, y) {
-  @index = map.addScenerySymbol(character:' ');
-
-  for(x-1, x+2) ::(ix) {
-    for(y-1, y+2) ::(iy) {
-      map.setSceneryIndex(x:ix, y:iy, symbol:index);
-      map.clearScenery
-    }
-  }
-}   
   
 @:create::(sizeW, sizeH, symbols) {        
   @:map = Map.new();
   map.obscure = true;
   @:width = sizeW + BUFFER_SPACE*2;
   @:height = sizeH + BUFFER_SPACE*2;
+  
+  @:scenery = [];
+  @:wall = [];
 
   @index = map.addScenerySymbol(character:'▓');
 
+  @:scenery = [];
   for(0, height)::(y) {
     for(0, width)::(x) {
-      map.setSceneryIndex(x, y, symbol:index);
+      scenery[x + y*width] = index;
+      //map.setSceneryIndex(x, y, symbol:index);
     }
   }
   
@@ -565,6 +558,7 @@
   @:border = map.addScenerySymbol(character:'_')
   @:spire = map.addScenerySymbol(character:'░');
   @:spireEnd = map.addScenerySymbol(character:'▒');
+  @:air = map.addScenerySymbol(character:'▓');
 
 
 
@@ -587,6 +581,8 @@
     map : map,
     width:width - BUFFER_SPACE*2,
     height:height - BUFFER_SPACE*2,
+    scenery: scenery,
+    wall: wall,
     heightFull:height,
     widthFull:width,
     symbols: symbols,
@@ -596,6 +592,7 @@
     border: border,
     spire : spire,
     spireEnd : spireEnd,
+    air : air,
     areas : areas
   }   
   
@@ -614,7 +611,7 @@
       AsyncWorker.sendToParent(:phase[0]);
     phase[1](*args);
   }
-
+  map.undefinedCharacter = '▓'
   foreach(areas) ::(k, v) {
     map.addArea(:
       Map.Area.new(
@@ -627,6 +624,15 @@
       )
     )
   }
+  map.setSceneryRectangle(
+    x: 0,
+    y: 0,
+    data : scenery,
+    wall : wall,
+    
+    dataWidth: width,
+    dataHeight : height 
+  );
 
   return map;
 }

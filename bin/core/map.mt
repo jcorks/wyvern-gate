@@ -99,6 +99,111 @@
 
 @:ChunkState = LoadableClass.create(
   name: 'Wyvern.Map.ChunkState',
+  statics : {
+    compressScenery ::(scenery) {
+      @:sceneryCompressed = [];
+      @sceneryLast = -1;
+      @sceneryCount = 0;
+
+      @:settingsCompressed = [];
+      @settingsLast = -1;
+      @settingsCount = 0;
+
+      foreach(scenery) ::(index, value) {
+        @:valueSettings = value & SETTINGS_MASK;
+        @:valueScenery = value & ~SETTINGS_MASK;
+        
+        if (sceneryLast != valueScenery) ::<= {
+          if (sceneryCount > 0) ::<= {
+            sceneryCompressed->push(value:sceneryLast);
+            sceneryCompressed->push(value:sceneryCount);
+          }
+          
+          sceneryLast = valueScenery;
+          sceneryCount = 0;
+        }
+        sceneryCount += 1;
+
+
+        if (settingsLast != valueSettings) ::<= {
+          if (settingsCount > 0) ::<= {
+            settingsCompressed->push(value:settingsLast);
+            settingsCompressed->push(value:settingsCount);
+          }
+          
+          settingsLast = valueSettings;
+          settingsCount = 0;
+        }
+        settingsCount += 1;
+
+
+      }
+      if (sceneryCount > 0) ::<= {
+        sceneryCompressed->push(value:sceneryLast);
+        sceneryCompressed->push(value:sceneryCount);
+      }
+
+      if (settingsCount > 0) ::<= {
+        settingsCompressed->push(value:settingsLast);
+        settingsCompressed->push(value:settingsCount);
+      }
+
+      return [
+        scenery->size,
+        sceneryCompressed,
+        settingsCompressed
+      ]
+    },
+    
+    
+    decompressScenery ::(compressed) {
+      @:scenery = [];
+      
+      scenery[compressed[0]] = 0;
+      for(0, compressed[0]) ::(i) {
+        scenery[i] = 0;
+      }
+      @:sceneryCompressed = compressed[1];
+      @:settingsCompressed = compressed[2];
+
+      @sceneryIndex = 0;
+      @settingsIndex = 0;
+      
+      @sceneryLast;
+      @sceneryCount;
+
+      @settingsLast;
+      @settingsCount;
+
+      for(0, settingsCompressed->size) ::(index) {
+        if (settingsLast == empty) ::<= {
+          settingsLast = settingsCompressed[index];
+        } else {
+          settingsCount = settingsCompressed[index];
+          for(0, settingsCount) ::(i) {
+            scenery[settingsIndex] |= settingsLast;
+            settingsIndex += 1;
+          }
+          settingsLast = empty;
+        }
+      }
+
+
+      for(0, sceneryCompressed->size) ::(index) {
+        if (sceneryLast == empty) ::<= {
+          sceneryLast = sceneryCompressed[index];
+        } else {
+          sceneryCount = sceneryCompressed[index];
+          for(0, sceneryCount) ::(i) {
+            scenery[sceneryIndex] |= sceneryLast;
+            sceneryIndex += 1;
+          }
+          sceneryLast = empty;
+        }
+      }      
+      return scenery;
+    }
+  },
   items : {
     data : empty,
     scenery : empty,
@@ -126,7 +231,20 @@
         state.scenery = scenery;
       },
       
-
+      save ::() {
+        @:old = state.scenery;
+        state.scenery = ChunkState.compressScenery(:state.scenery);
+        @:saved = state.save();
+        state.scenery = old;
+        return saved
+      },
+      
+      load ::(serialized) {
+        state.x = serialized.x;
+        state.y = serialized.y;
+        state.data = serialized.data;
+        state.scenery = ChunkState.decompressScenery(:serialized.scenery);
+      },
       
       x : {get ::<- state.x},
       y : {get ::<- state.y},
@@ -1105,6 +1223,32 @@ Map =  LoadableClass.create(
       ) {
         @:val = chunkManager.getChunkSceneryForPosition(x, y);
         chunkManager.setChunkSceneryForPosition(x, y, value: (1+symbol) | (val & SETTINGS_MASK));
+      },
+
+
+      setSceneryRectangle ::(
+        x =>Number,
+        y =>Number,
+        data => Object,
+        wall => Object,
+        dataWidth => Number,
+        dataHeight => Number
+      ) {
+        if (wall->size != data->size) error();
+      
+        for(0, dataWidth) ::(dataX) {
+          for(0, dataHeight) ::(dataY) {
+            @:inst = dataX + dataY*dataWidth;
+            @:val = data[inst];
+            @:vwall = wall[inst];
+            
+            chunkManager.setChunkSceneryForPosition(
+              x:dataX, 
+              y:dataY, 
+              value: (1+val) | ((if (vwall == true) IS_WALLED_MASK else 0)  & SETTINGS_MASK)
+            );
+          }
+        }
       },
 
 

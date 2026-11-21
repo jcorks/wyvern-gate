@@ -613,7 +613,7 @@ Island.database.newEntry(
         world.island = this;
  
         ::<= {
-          @factor = random.number()*50 + 80;
+          @factor = random.number()*50;
           @sizeW  = (factor)->floor;
           @sizeH  = (factor*0.5)->floor;
           
