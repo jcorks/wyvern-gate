@@ -75,7 +75,7 @@
 
   Event : readonly(:{
     Island : import(:'base/event/island.mt'),
-    Landmark : import(:'base/event/landmark.mt')
+    Field : import(:'base/event/field.mt')
   }),
   Util : readonly(:{ 
     Capitalize : import(:'base/util/capitalize.mt'),
@@ -113,9 +113,10 @@
   }),
   Map : readonly(:{
     Dungeon : import(:'base/map/dungeon.mt'),
-    Landmark : import(:'base/map/landmark.mt'),
+    Field : import(:'base/map/field.mt'),
     Island : import(:'base/map/island.mt'),
     BiomeCell: import(:'base/map/biomecell.mt'),
+    Landmark: import(:'base/map/landmark.mt'),
     // no need for public
     //Large
     //Structure

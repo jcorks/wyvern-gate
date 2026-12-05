@@ -18,10 +18,10 @@
 @:loading = import(module:'base/widgets/loading.mt');
 @:romanNum = import(module:'base/util/romannumerals.mt');
 @:ParticleEmitter = import(module:'core/graphics/particle.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Island = import(module:'base/map/island.mt');
 @:Species = import(module:'base/entity/species.mt');
-@:LandmarkEvent = import(module:'base/event/landmark.mt');
+@:FieldEvent = import(module:'base/event/field.mt');
 @:DungeonMap = import(:'base/map/dungeon.mt');
 @:Profession = import(module:'base/entity/profession.mt');
 @:Arts = import(module:'base/arts.mt');
@@ -44,7 +44,7 @@ Location.database.newEntry(data:{
   ownVerb : '',
   symbol: '\\',
   category : Location.CATEGORY.EXIT,
-  onePerLandmark : false,
+  onePerField : false,
   minStructureSize : 1,
 
   descriptions: [
@@ -71,7 +71,7 @@ Location.database.newEntry(data:{
   },
   
   onCreate ::(location) {
-    if (location.landmark.island.tier > 1) 
+    if (location.field.island.tier > 1) 
       if (random.flipCoin()) ::<= {
         location.lockWithPressurePlate();
       }
@@ -96,7 +96,7 @@ Location.database.newEntry(data:{
   symbol: 'G',
   category : Location.CATEGORY.UTILITY,
   minStructureSize : 1,
-  onePerLandmark : false,
+  onePerField : false,
 
   descriptions: [
     'An spare pile of G.'
@@ -121,7 +121,7 @@ Location.database.newEntry(data:{
   onCreate ::(location) {
     @mark = random.integer(
       from:1, 
-      to:((location.landmark.island).level - 6)*2
+      to:((location.field.island).level - 6)*2
     )
     location.inventory.addGold(:mark*10);
   },
@@ -340,7 +340,7 @@ Location.database.newEntry(data:{
   symbol: '$',
   category : Location.CATEGORY.UTILITY,
   minStructureSize : 1,
-  onePerLandmark : false,
+  onePerField : false,
 
   descriptions: [
     'A mysterious chest in the shape of a small vault.'
@@ -374,7 +374,7 @@ Location.database.newEntry(data:{
 
 
 
-  Landmark.database.newEntry(
+  Field.database.newEntry(
     data: {
       name: 'Dungeon',
       id: 'therogue:mysterious-shrine',
@@ -384,14 +384,14 @@ Location.database.newEntry(data:{
       minLocations : 0,
       maxLocations : 4,
       traits : 
-        Landmark.TRAIT.UNIQUE |
-        Landmark.TRAIT.POINT_OF_NO_RETURN |
-        Landmark.TRAIT.EPHEMERAL,
+        Field.TRAIT.UNIQUE |
+        Field.TRAIT.POINT_OF_NO_RETURN |
+        Field.TRAIT.EPHEMERAL,
       minEvents : 1,
       maxEvents : 7,
-      eventPreference : LandmarkEvent.KIND.HOSTILE,
+      eventPreference : FieldEvent.KIND.HOSTILE,
 
-      landmarkType : Landmark.TYPE.DUNGEON,
+      fieldType : Field.TYPE.DUNGEON,
       requiredEvents : [
         'base:dungeon-encounters',
       ],
@@ -418,13 +418,13 @@ Location.database.newEntry(data:{
       mapHint:{
         layoutType: DungeonMap.LAYOUT_EPSILON
       },
-      onCreate ::(landmark, island){  
+      onCreate ::(field, island){  
         island.level+=1
       },
-      onIncrementTime ::(landmark, island){},
-      onStep ::(landmark, island) {},
-      onVisit ::(landmark, island) {
-        if (landmark.floor == 0)
+      onIncrementTime ::(field, island){},
+      onStep ::(field, island) {},
+      onVisit ::(field, island) {
+        if (field.floor == 0)
           windowEvent.queueMessage(
             speaker: world.party.members[0].name, 
             text:"\"Further in is the only way to go...\""
@@ -437,14 +437,14 @@ Location.database.newEntry(data:{
 
 
 
-  @:createHome::(landmark) {
+  @:createHome::(field) {
   
 
     
     
   
   
-    @:map = landmark.map;
+    @:map = field.map;
     @:width = 100;
     @:height = 100;
     
@@ -466,10 +466,10 @@ Location.database.newEntry(data:{
       y: (REAL_HEIGHT/2)->floor
     }
 
-    landmark.addLocation(
+    field.addLocation(
       location: 
         Location.new(
-          landmark,
+          field,
           base: Location.database.find(id:'therogue:the-vault'),
           x: (width/2)->floor  - (OFFSET/2)->floor + CHEST_LOCATION.x,
           y: (height/2)->floor - (OFFSET/2)->floor + CHEST_LOCATION.y
@@ -480,10 +480,10 @@ Location.database.newEntry(data:{
     );
 
 
-    landmark.addLocation(
+    field.addLocation(
       location: 
         Location.new(
-          landmark,
+          field,
           base: Location.database.find(id:'therogue:stairs-down'),
           x: (width/2)->floor  - (OFFSET/2)->floor + STAIRS_LOCATION.x,
           y: (height/2)->floor - (OFFSET/2)->floor + STAIRS_LOCATION.y
@@ -526,7 +526,7 @@ Location.database.newEntry(data:{
   }
 
 
-  Landmark.database.newEntry(
+  Field.database.newEntry(
     data: {
       name: 'Ethereal Home',
       id: 'therogue:ethereal-home',
@@ -536,13 +536,13 @@ Location.database.newEntry(data:{
       minLocations : 0,
       maxLocations : 2,
       traits : 
-        Landmark.TRAIT.UNIQUE |
-        Landmark.TRAIT.POINT_OF_NO_RETURN,
+        Field.TRAIT.UNIQUE |
+        Field.TRAIT.POINT_OF_NO_RETURN,
       minEvents : 1,
       maxEvents : 7,
-      eventPreference : LandmarkEvent.KIND.PEACEFUL,
+      eventPreference : FieldEvent.KIND.PEACEFUL,
 
-      landmarkType : Landmark.TYPE.CUSTOM,
+      fieldType : Field.TYPE.CUSTOM,
       requiredEvents : [
       ],
       possibleObjects : [
@@ -550,16 +550,16 @@ Location.database.newEntry(data:{
       requiredObjects : [
       ],
       mapHint:{},
-      onCreate ::(landmark, island) {
-        createHome(:landmark);
+      onCreate ::(field, island) {
+        createHome(:field);
       },
-      onIncrementTime ::(landmark, island){},
-      onStep ::(landmark, island) {},
-      onVisit ::(landmark, island) {
+      onIncrementTime ::(field, island){},
+      onStep ::(field, island) {},
+      onVisit ::(field, island) {
         island.level+=1
       
         @world = import(module:'base/world.mt');
-        if (landmark.floor == 0)
+        if (field.floor == 0)
           windowEvent.queueMessage(
             speaker: world.party.members[0].name, 
             text:"\"Further in is the only way to go...\""
@@ -577,13 +577,13 @@ Location.database.newEntry(data:{
 Island.database.newEntry(
   data : {
     id : 'therogue:home',
-    requiredLandmarks : [
+    requiredFields : [
       'therogue:ethereal-home'
     ],
-    possibleLandmarks : [
+    possibleFields : [
     ],
-    minAdditionalLandmarkCount : 0,
-    maxAdditionalLandmarkCount : 0,
+    minAdditionalFieldCount : 0,
+    maxAdditionalFieldCount : 0,
     minSize : 1,//80,
     maxSize : 1, //130,
     events : [

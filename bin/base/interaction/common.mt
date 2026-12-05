@@ -330,8 +330,8 @@ return {
     quit : InteractionMenuEntry.new(
       name : 'Quit',
       keepInteractionMenu : true,
-      filter::(island, landmark) <- true,
-      select::(island, landmark) {
+      filter::(island, field) <- true,
+      select::(island, field) {
         windowEvent.queueChoices(
           prompt:'Quit?',
           choices: [
@@ -349,16 +349,16 @@ return {
     
     save : InteractionMenuEntry.new(
       name : 'Save',
-      filter ::(island, landmark) <- landmark == empty,
+      filter ::(island, field) <- field == empty,
       keepInteractionMenu : true,
-      select::(island, landmark) {
+      select::(island, field) {
         @:instance = import(module:'base/instance.mt');
         @:loading = import(module:'base/widgets/loading.mt');
         loading(
           message : 'Saving world...',
           do::{
-            instance.savestate();
             @:world = import(module:'base/world.mt');
+            world.saveWorld();
             windowEvent.queueMessage(text:'Successfully saved world ' + world.saveName);            
           }
         );
@@ -367,9 +367,9 @@ return {
 
     quickSave : InteractionMenuEntry.new(
       name : 'Quick Save',
-      filter ::(island, landmark) <- true,
+      filter ::(island, field) <- true,
       keepInteractionMenu : true,
-      select::(island, landmark) {
+      select::(island, field) {
         @:instance = import(module:'base/instance.mt');
         @:loading = import(module:'base/widgets/loading.mt');
         loading(
@@ -391,8 +391,8 @@ return {
     system : InteractionMenuEntry.new(
       name: 'Settings',
       keepInteractionMenu : true,
-      filter ::(island, landmark) <- true,
-      select::(island, landmark) {
+      filter ::(island, field) <- true,
+      select::(island, field) {
         @:world = import(module:'base/world.mt');
       
         @:instance = import(:'base/instance.mt')
@@ -404,8 +404,8 @@ return {
     check : InteractionMenuEntry.new(
       name : 'Check',
       keepInteractionMenu : true,
-      filter::(island, landmark) <- landmark == empty,
-      select::(island, landmark) {
+      filter::(island, field) <- field == empty,
+      select::(island, field) {
         island.incrementTime();
         @:world = import(module:'base/world.mt');
         
@@ -491,8 +491,8 @@ return {
     party : InteractionMenuEntry.new(
       name : 'Party',
       keepInteractionMenu : true,
-      filter::(island, landmark) <- true,
-      select::(island, landmark) {
+      filter::(island, field) <- true,
+      select::(island, field) {
         (import(module:'base/widgets/partyoptions.mt'))();
       }
     ),
@@ -500,11 +500,11 @@ return {
     quests : InteractionMenuEntry.new(
       name : 'Quests',
       keepInteractionMenu : true,
-      filter::(island, landmark) {
+      filter::(island, field) {
         @:world = import(module:'base/world.mt');
         return world.party.quests->size > 0;      
       },
-      select::(island, landmark) {
+      select::(island, field) {
         @:world = import(module:'base/world.mt');
         @:quests = world.party.quests;
         @which;
@@ -561,8 +561,8 @@ return {
     inventory : InteractionMenuEntry.new(
       name : 'Inventory',
       keepInteractionMenu : true,
-      filter::(island, landmark) <- true,
-      select::(island, landmark) {
+      filter::(island, field) <- true,
+      select::(island, field) {
         @:world = import(module:'base/world.mt');
         @firstAwake = empty;
         ::? {
@@ -600,8 +600,8 @@ return {
     eatAMeal : InteractionMenuEntry.new(
       name : 'Eat a Meal',
       keepInteractionMenu : false,
-      filter::(island, landmark) <- landmark != empty,
-      select::(island, landmark) {
+      filter::(island, field) <- field != empty,
+      select::(island, field) {
         @:world = import(module:'base/world.mt');
         world.party.hunger.eat();
       }    
@@ -610,11 +610,11 @@ return {
     wait : InteractionMenuEntry.new(
       name : 'Wait',
       keepInteractionMenu : false,
-      filter::(island, landmark) <- landmark != empty,
-      select::(island, landmark) {
-        @:Landmark = import(module:'base/map/landmark.mt');
+      filter::(island, field) <- field != empty,
+      select::(island, field) {
+        @:Field = import(module:'base/map/field.mt');
         @:world = import(module:'base/world.mt');
-        when(landmark != empty && landmark.base.landmarkType == Landmark.TYPE.DUNGEON) 
+        when(field != empty && field.base.fieldType == Field.TYPE.DUNGEON) 
           windowEvent.queueChoices(
             prompt: 'Wait until...',
             choices : [
@@ -707,7 +707,7 @@ return {
         if (entity.data.quest == empty) ::<= {
           quest = 
             Quest.new(
-              landmark : location.landmark,
+              field : location.field,
               issuer : entity,
               rank : Quest.RANK.NONE,
               base : Quest.database.find(id:'base:fetch-quest-personal')

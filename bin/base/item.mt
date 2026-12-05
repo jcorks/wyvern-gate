@@ -3731,7 +3731,7 @@ none.name = 'None';
     islandNameHint : '',
     islandTierHint : 0,
     islandIDhint : 'base:normal-island',
-    islandExtraLandmarks : empty,
+    islandExtraFields : empty,
     improvement : empty,
 
     equipEffects : empty,
@@ -3878,14 +3878,14 @@ none.name = 'None';
         
         if (state.needsAppraisal == false && rngEnchantHint != empty && (random.try(percentSuccess:25) || forceEnchant)) ::<= {
           @enchantCount = if (forceEnchantCount) forceEnchantCount else random.integer(from:1, to:match(world.island.tier) {
-            (3,4,5):  6,
-            (1, 2):  4,
-            (0): 2,
+            (4, 5):  6,
+            (2, 3):  4,
+            (0, 1): 2,
             default: 6
           });
           
           
-          if (world.island.tier == 0 && random.try(percentSuccess:50) && forceEnchant != true)
+          if (world.island.tier == 0 && random.try(percentSuccess:70) && forceEnchant != true)
             enchantCount = 0;
             
           
@@ -4195,7 +4195,7 @@ none.name = 'None';
     },
       
       
-    setIslandGenTraits ::(levelHint, nameHint, tierHint, extraLandmarks, idHint, isEmptyHint) {
+    setIslandGenTraits ::(levelHint, nameHint, tierHint, extraFields, idHint, isEmptyHint) {
       @:state = _.state;
       if (levelHint)  
         state.islandLevelHint = levelHint;
@@ -4208,8 +4208,8 @@ none.name = 'None';
       if (isEmptyHint)
         state.islandIsEmptyHint = isEmptyHint;
         
-      if (extraLandmarks != empty)
-        state.islandExtraLandmarks = extraLandmarks;
+      if (extraFields != empty)
+        state.islandExtraFields = extraFields;
         
       if (idHint != empty)
         state.islandIDhint = idHint;
@@ -4222,7 +4222,7 @@ none.name = 'None';
           levelHint: _.state.islandLevelHint,
           nameHint: _.state.islandNameHint,
           tierHint: _.state.islandTierHint,
-          extraLandmarks: _.state.islandExtraLandmarks,
+          extraFields: _.state.islandExtraFields,
           base : Island.database.find(:_.state.islandIDhint)
         }
       }

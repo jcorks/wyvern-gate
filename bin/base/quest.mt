@@ -10,6 +10,7 @@
 @:g = import(:'base/util/g.mt');
 @:Location = import(module:'base/map/location.mt');
 @:world = import(module:'base/world.mt');
+@:Landmark = import(:'base/map/landmark.mt');
 
 
 // Determines the difficulty of the mission
@@ -71,32 +72,27 @@ Quest.database.newEntry(
       },
 
       onAccept ::(island, quest, issuer) {
-        @:Landmark = import(:'base/map/landmark.mt');
+        @:Field = import(:'base/map/field.mt');
         @:pos = island.getAPosition();
-        @:landmark = Landmark.new(
-          island : island,
-          base: Landmark.database.find(:'base:forest-item-generic')
-        );
-        landmark.symbol = 'X';
-        landmark.legendName = quest.name;
-        landmark.loadContent();
+
+        @:field = random.pickArrayItem(:island.landmarksField).field;
+        field.loadContent();
         
-        @:loc = landmark.getRandomEmptyPosition();
+        @:loc = field.getRandomEmptyPosition();
         
         @:item = Location.new(
-          landmark: landmark,
+          field: field,
           x : loc.x,
           y : loc.y,
           base: Location.database.find(:'base:lost-item-hostile')
         );
-        landmark.addLocation(location:item);
+        field.addLocation(location:item);
         
         item.inventory.add(:quest.data.item);
         quest.data.itemID = quest.data.item.worldID; // only one copy of an item can exist when saving.
-        quest.data.landmarkID = landmark.worldID;
+        quest.data.fieldID = field.worldID;
         quest.data.itemName = quest.data.item.name;
         quest.data.item = empty;
-        island.addLandmark(landmark, x:pos.x, y:pos.y);
         
         windowEvent.queueMessage(
           speaker: issuer.name,
@@ -126,7 +122,7 @@ Quest.database.newEntry(
         );
       },
       onFinish ::(quest, issuer) {
-        world.island.removeLandmark(:world.island.landmarks->filter(::(value) <- value.worldID == quest.data.landmarkID)[0]);
+        //world.island.removeField(:world.island.fields->filter(::(value) <- value.worldID == quest.data.fieldID)[0]);
       }
 
 
@@ -249,35 +245,33 @@ Quest.database.newEntry(
       },
 
       onAccept ::(island, quest, issuer) {
-        @:Landmark = import(:'base/map/landmark.mt');
+        @:Field = import(:'base/map/field.mt');
         @:pos = island.getAPosition();
         @:landmark = Landmark.new(
           island : island,
           base: Landmark.database.find(:'base:forest-generic')
         );
-        landmark.symbol = 'X';
-        landmark.legendName = quest.name;
-        landmark.loadContent();
-        @:loc = landmark.getRandomEmptyPosition();
-        
-        @:item = Location.new(
-          landmark: landmark,
-          x : loc.x,
-          y : loc.y,
-          base: Location.database.find(:'base:small-chest')
-        );
-        landmark.addLocation(location:item);
-        
-        quest.data.landmarkID = landmark.worldID;
         island.addLandmark(
           landmark,
           x : pos.x,
           y : pos.y
         );  
+        @:field = landmark.field;
+        @:loc = field.getRandomEmptyPosition();
+        
+        @:item = Location.new(
+          field: field,
+          x : loc.x,
+          y : loc.y,
+          base: Location.database.find(:'base:small-chest')
+        );
+        field.addLocation(location:item);
+        
+        quest.data.fieldID = field.worldID;
       },
       
-      onStep ::(quest, landmark, island) {
-        when (landmark.worldID != quest.data.landmarkID ||
+      onStep ::(quest, field, island) {
+        when (field.worldID != quest.data.fieldID ||
             quest.data.outlaw.isIncapacitated()) empty
 
         @:phrases = [
@@ -340,7 +334,7 @@ Quest.database.newEntry(
             quest.data.henchman1,
             quest.data.henchman2            
           ],
-          landmark: {},
+          field: {},
           onEnd::(result) {
             @:instance = import(module:'base/instance.mt');
             if (!world.battle.partyWon()) 
@@ -355,7 +349,7 @@ Quest.database.newEntry(
       },
       
       onFinish ::(quest, issuer) {
-        world.island.removeLandmark(:world.island.landmarks->filter(::(value) <- value.worldID == quest.data.landmarkID)[0]);
+        world.island.removeField(:world.island.fields->filter(::(value) <- value.worldID == quest.data.fieldID)[0]);
       }
     },
 
@@ -627,7 +621,7 @@ Quest.database.newEntry(
 }
 
 // essentially an opaque wrapper for custom per-step 
-// controllers of landmarks.
+// controllers of fields.
 @:Quest = databaseItemMutatorClass.create(
   name : 'Wyvern.Quest',
   statics : {
@@ -651,8 +645,8 @@ Quest.database.newEntry(
     // The visual name of the quest
     name : '',
     
-    // the ephemeral world ID of the landmark created for this event.
-    landmarkID : -1,
+    // the ephemeral world ID of the field created for this event.
+    fieldID : -1,
     
     
     // full description of the quest
@@ -661,8 +655,8 @@ Quest.database.newEntry(
     // The name of the issuer
     issuerName : '',
     
-    // the source landmark name
-    questSourceLandmarkName : '???',
+    // the source field name
+    questSourceFieldName : '???',
     
     // the source island name
     questSourceIslandName : '???',
@@ -714,20 +708,20 @@ Quest.database.newEntry(
       // Called on the first time the quest is created.
       'onCreate',
       // Called when accepting the quest. This should generate 
-      // any landmark to be visited.
+      // any field to be visited.
       'onAccept',
       
       // Called when the quest is turned in.
       'onTurnIn',
       
-      // when a player takes a step in either the landmark context
+      // when a player takes a step in either the field context
       'onStep',
       
       // when a new hour passes,
       'onIncrementTime',
       
-      // The action to do when a landmark is entered.
-      'onLandmarkEnter',
+      // The action to do when a field is entered.
+      'onFieldEnter',
       
       // Cleanup after the quest is removed, whether given up or turned in
       'onFinish',
@@ -741,14 +735,14 @@ Quest.database.newEntry(
       initialize ::(parent) {
       },
       
-      defaultLoad ::(base, issuer, landmark, rank) {
+      defaultLoad ::(base, issuer, field, rank) {
         state.data = {};
         state.base = base;
         state.rank = rank;
         state.name = '????';
         state.rewardItems = [];
-        state.questSourceLandmarkName = landmark.name;
-        state.questSourceIslandName = landmark.island.name;
+        state.questSourceFieldName = field.name;
+        state.questSourceIslandName = field.island.name;
         state.issuerID = issuer.worldID;
         state.issuerName = issuer.name + ', the ' + issuer.species.name + (if(issuer.profession.id == 'base:none') '' else ' ' + issuer.profession.name)
         state.description = random.pickArrayItem(:base.descriptions);
@@ -771,11 +765,11 @@ Quest.database.newEntry(
         get ::<- state.rewardItems
       },
       
-      // creates the quest, returning the landmark 
+      // creates the quest, returning the field 
       // for where the quest belongs
       accept ::(island, issuer) {
-        @:landmark = state.base.emit(event:'onAccept', quest:this, island, issuer);
-        return landmark;
+        @:field = state.base.emit(event:'onAccept', quest:this, island, issuer);
+        return field;
       },
       
       data : {
@@ -799,16 +793,16 @@ Quest.database.newEntry(
         get ::<- state.rank
       },
       
-      step ::(landmark, island){
-        state.base.emit(event:'onStep', quest:this, landmark, island);
+      step ::(field, island){
+        state.base.emit(event:'onStep', quest:this, field, island);
       },
 
-      incrementTime ::(landmark, island){
-        state.base.emit(event:'onIncrementTime', quest:this, landmark, island);
+      incrementTime ::(field, island){
+        state.base.emit(event:'onIncrementTime', quest:this, field, island);
       },
       
-      enterLandmark ::(landmark) {
-        state.base.emit(event:'onLandmarkEnter', quest:this, landmark:landmark);
+      enterField ::(field) {
+        state.base.emit(event:'onFieldEnter', quest:this, field:field);
       },
       
       quit :: {
@@ -853,7 +847,7 @@ Quest.database.newEntry(
       whereAmI :: {
         windowEvent.queueMessage(
           text :
-            'This quest was from ' + state.issuerName + '. It was acquired on the island ' + state.questSourceIslandName + ' within ' + state.questSourceLandmarkName + '.'
+            'This quest was from ' + state.issuerName + '. It was acquired on the island ' + state.questSourceIslandName + ' within ' + state.questSourceFieldName + '.'
         );
       },
       

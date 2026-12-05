@@ -52,10 +52,10 @@ return ::{
     interact ::(location, party) {
       @:world = import(module:'base/world.mt');              
       if (world.scenario.data.fireWyvernDefeated == false) ::<= {
-        Scene.start(id:'thechosen:scene_wyvernfire0', onDone::{}, location, landmark:location.landmark);
+        Scene.start(id:'thechosen:scene_wyvernfire0', onDone::{}, location, field:location.field);
       } else ::<= {
         // just visiting!
-        Scene.start(id:'thechosen:scene_wyvernfire1', onDone::{}, location, landmark:location.landmark);            
+        Scene.start(id:'thechosen:scene_wyvernfire1', onDone::{}, location, field:location.field);            
       }
     }
   });
@@ -68,10 +68,10 @@ return ::{
     interact ::(location, party) {
       @:world = import(module:'base/world.mt');              
       if (world.scenario.data.iceWyvernDefeated == false) ::<= {
-        Scene.start(id:'thechosen:scene_wyvernice0', onDone::{}, location, landmark:location.landmark);
+        Scene.start(id:'thechosen:scene_wyvernice0', onDone::{}, location, field:location.field);
       } else ::<= {
         // just visiting!
-        Scene.start(id:'thechosen:scene_wyvernice1', onDone::{}, location, landmark:location.landmark);            
+        Scene.start(id:'thechosen:scene_wyvernice1', onDone::{}, location, field:location.field);            
       }
     }
   });
@@ -85,10 +85,10 @@ return ::{
     interact ::(location, party) {
       @:world = import(module:'base/world.mt');              
       if (world.scenario.data.thunderWyvernDefeated == false) ::<= {
-        Scene.start(id:'thechosen:scene_wyvernthunder0', onDone::{}, location, landmark:location.landmark);
+        Scene.start(id:'thechosen:scene_wyvernthunder0', onDone::{}, location, field:location.field);
       } else ::<= {
         // just visiting!
-        Scene.start(id:'thechosen:scene_wyvernthunder1', onDone::{}, location, landmark:location.landmark);            
+        Scene.start(id:'thechosen:scene_wyvernthunder1', onDone::{}, location, field:location.field);            
       }
     }
   });
@@ -101,10 +101,10 @@ return ::{
     interact ::(location, party) {
       @:world = import(module:'base/world.mt');              
       if (world.scenario.data.lightWyvernDefeated == false) ::<= {
-        Scene.start(id:'thechosen:scene_wyvernlight0', onDone::{}, location, landmark:location.landmark);
+        Scene.start(id:'thechosen:scene_wyvernlight0', onDone::{}, location, field:location.field);
       } else ::<= {
         // just visiting!
-        Scene.start(id:'thechosen:scene_wyvernlight1', onDone::{}, location, landmark:location.landmark);            
+        Scene.start(id:'thechosen:scene_wyvernlight1', onDone::{}, location, field:location.field);            
       }
     }
   });
@@ -118,14 +118,14 @@ return ::{
         @:world = import(module:'base/world.mt');
 
         @:proceed ::{
-          if (location.targetLandmark == empty) ::<={
-            @:Landmark = import(module:'base/map/landmark.mt');
+          if (location.targetField == empty) ::<={
+            @:Field = import(module:'base/map/field.mt');
            
-            @:id = location.landmark.island.base.id;
+            @:id = location.field.island.base.id;
            
-            location.targetLandmark = Landmark.new(
-              island : location.landmark.island,
-              base: Landmark.database.find(id:
+            location.targetField = Field.new(
+              island : location.field.island,
+              base: Field.database.find(id:
                 match(id) {
                   ('thechosen:island-of-fire'):    'thechosen:fire-wyvern-dimension',
                   ('thechosen:island-of-ice'):     'thechosen:ice-wyvern-dimension',
@@ -134,17 +134,17 @@ return ::{
                 }
               )
             )
-            location.targetLandmark.loadContent();
-            location.targetLandmarkEntry = location.targetLandmark.getRandomEmptyPosition();
+            location.targetField.loadContent();
+            location.targetFieldEntry = location.targetField.getRandomEmptyPosition();
           }
           @:instance = import(module:'base/instance.mt');
 
-          location.targetLandmark.visit()
-          location.targetLandmark.map.setPointer(
-            x: location.targetLandmarkEntry.x,
-            y: location.targetLandmarkEntry.y
+          location.targetField.visit()
+          location.targetField.map.setPointer(
+            x: location.targetFieldEntry.x,
+            y: location.targetFieldEntry.y
           );
-          location.targetLandmark.travel();
+          location.targetField.travel();
           canvas.clear();          
         }
 
@@ -165,7 +165,7 @@ return ::{
                 id: 'thechosen:scene_prewyvernbattle0',
                 onDone::{},
                 location:location,
-                landmark:location.landmark
+                field:location.field
               );
               location.contested = false;
             }
@@ -219,33 +219,33 @@ return ::{
       keepInteractionMenu : false,
       isAvailable ::(location, party) <- true,
       interact ::(location, party) {
-        if (location.targetLandmark == empty) ::<={
+        if (location.targetField == empty) ::<={
         
-          if (location.landmark.floor > 5 && random.number() > 0.5 - (0.2*(location.landmark.floor - 5))) ::<= {
-            @:Landmark = import(module:'base/map/landmark.mt');
+          if (location.field.floor > 5 && random.number() > 0.5 - (0.2*(location.field.floor - 5))) ::<= {
+            @:Field = import(module:'base/map/field.mt');
             
             
             
-            location.targetLandmark = Landmark.new(
-              island : location.landmark.island,
-              base:Landmark.database.find(id:'thechosen:shrine-lost-floor')
+            location.targetField = Field.new(
+              island : location.field.island,
+              base:Field.database.find(id:'thechosen:shrine-lost-floor')
             );
-            location.targetLandmark.loadContent();
+            location.targetField.loadContent();
 
           } else ::<= {
-            @:Landmark = import(module:'base/map/landmark.mt');
+            @:Field = import(module:'base/map/field.mt');
             
-            location.targetLandmark = Landmark.new(
-              island : location.landmark.island,
-              base:Landmark.database.find(id:location.landmark.base.id),
-              floorHint:location.landmark.floor+1
+            location.targetField = Field.new(
+              island : location.field.island,
+              base:Field.database.find(id:location.field.base.id),
+              floorHint:location.field.floor+1
             )
-            location.targetLandmark.loadContent();
+            location.targetField.loadContent();
             
-            location.targetLandmark.name = 'Shrine ('+location.targetLandmark.floor+'F)';
+            location.targetField.name = 'Shrine ('+location.targetField.floor+'F)';
           }
 
-          location.targetLandmarkEntry = location.targetLandmark.getRandomEmptyPosition();      
+          location.targetFieldEntry = location.targetField.getRandomEmptyPosition();      
         }
 
         windowEvent.queueMessage(
@@ -255,12 +255,12 @@ return ::{
         windowEvent.queueCustom(
           onEnter:: {
             @:instance = import(module:'base/instance.mt');
-            location.targetLandmark.visit();
-            location.targetLandmark.map.setPointer(
-              x:location.targetLandmarkEntry.x,
-              y:location.targetLandmarkEntry.y
+            location.targetField.visit();
+            location.targetField.map.setPointer(
+              x:location.targetFieldEntry.x,
+              y:location.targetFieldEntry.y
             );
-            location.targetLandmark.travel();
+            location.targetField.travel();
           }
         )
       }

@@ -354,11 +354,11 @@ return ::{
         party:world.party,
         allies: [self],
         enemies: [target],
-        landmark:{},
+        field:{},
         skipResults: true,
 
         
-        onTurn::(entity, battle, landmark) {
+        onTurn::(entity, battle, field) {
           if (entity == self) ::<= {
             when(turn1) ::<= {
               doScene(acts:turn1);

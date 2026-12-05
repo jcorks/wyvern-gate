@@ -18,7 +18,7 @@
 @:canvas = import(module:'core/graphics/canvas.mt');
 @:class = import(module:'Matte.Core.Class');
 @:random = import(module:'core/random.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Map = import(module:'core/map.mt');
 @:windowEvent = import(module:'core/windowevent.mt');
 

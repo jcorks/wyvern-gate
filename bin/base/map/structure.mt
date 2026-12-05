@@ -61,10 +61,10 @@
     @_category;
     @_topDeco;
     @_bottomDeco;
-    @_landmark;
+    @_field;
     @unitsWide;
     @unitsHigh;
-    @gateSide = random.integer(from:NORTH, to:SOUTH);
+    @gateSide = SOUTH//random.integer(from:NORTH, to:SOUTH);
     
     @slots = [];
     @freeSpaces = [];
@@ -91,17 +91,17 @@
       locationRight.y = y;
 
       @:locationMarker = Location.new(
-        landmark: _landmark,
+        field: _field,
         base: Location.database.find(:'base:sign')
       );
       
       locationMarker.name = name;
       locationMarker.x = x;
       locationMarker.y = y;
-      _landmark.addLocation(location:locationMarker, traits : Map.TRAIT.DISCOVERED, width:2, height:1);        
+      _field.addLocation(location:locationMarker, traits : Map.TRAIT.DISCOVERED, width:2, height:1);        
      
-      _landmark.addLocation(location:locationLeft, traits : Map.TRAIT.DISCOVERED);
-      _landmark.addLocation(location:locationRight, traits : Map.TRAIT.DISCOVERED);        
+      _field.addLocation(location:locationLeft, traits : Map.TRAIT.DISCOVERED);
+      _field.addLocation(location:locationRight, traits : Map.TRAIT.DISCOVERED);        
     
     }
     
@@ -152,8 +152,8 @@
       locationRight.y = top + 4;
 
      
-      _landmark.addLocation(location:locationLeft, traits : Map.TRAIT.DISCOVERED);
-      _landmark.addLocation(location:locationRight, traits : Map.TRAIT.DISCOVERED);        
+      _field.addLocation(location:locationLeft, traits : Map.TRAIT.DISCOVERED);
+      _field.addLocation(location:locationRight, traits : Map.TRAIT.DISCOVERED);        
       */
 
     }  
@@ -311,13 +311,8 @@
 
     // adds a minimally-sized building
     @:addGate ::(left, top, which) {
-      @:location = Location.new(
-        base: Location.database.find(:'base:entrance'),
-        landmark: _landmark
-      );
-
       @:mark = Location.new(
-        landmark: location.landmark,
+        field: _field,
         base: Location.database.find(:'base:sign')
       );
       
@@ -331,17 +326,21 @@
       match(which) {
         // North       
         (NORTH):::<={
-          location.x = left - ZONE_CONTENT_PADDING;
-          location.y = top-ZONE_CONTENT_PADDING+1;
+          @:location = _field.addPortal(
+            x : left - ZONE_CONTENT_PADDING,
+            y : top-ZONE_CONTENT_PADDING+1,
+            width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
+            height: 1,
+            portalData : {
+              linkedPortalID : 'landmark-portal'
+            }
+          );
+
+
           mark.x = location.x;
           mark.y = location.y;
-          
-          location.landmark.addLocation(
-            location,
-            width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
-            height: 1
-          );
-          location.landmark.addLocation(
+
+          location.field.addLocation(
             location:mark,
             width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             height: 1,
@@ -360,17 +359,20 @@
 
         // East       
         (EAST):::<={
-          location.x = left+ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING-1;
-          location.y = top - ZONE_CONTENT_PADDING;
+          @:location = _field.addPortal(
+            x : left+ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING-1,
+            y : top - ZONE_CONTENT_PADDING,
+            width: 1,
+            height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
+            portalData : {
+              linkedPortalID : 'landmark-portal'
+            }
+          );
+
           mark.x = location.x;
           mark.y = location.y;
           
-          location.landmark.addLocation(
-            location,
-            width: 1,
-            height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1
-          );
-          location.landmark.addLocation(
+          location.field.addLocation(
             location:mark,
             width: 1,
             height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
@@ -388,18 +390,19 @@
 
         // West       
         (WEST):::<={
-
-          location.x = left-ZONE_CONTENT_PADDING+1;
-          location.y = top - ZONE_CONTENT_PADDING;
+          @:location = _field.addPortal(
+            x : left-ZONE_CONTENT_PADDING+1,
+            y : top - ZONE_CONTENT_PADDING,
+            width: 1,
+            height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
+            portalData : {
+              linkedPortalID : 'landmark-portal'
+            }
+          );
           mark.x = location.x;
           mark.y = location.y;
           
-          location.landmark.addLocation(
-            location,
-            width: 1,
-            height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1
-          );
-          location.landmark.addLocation(
+          location.field.addLocation(
             location:mark,
             width: 1,
             height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
@@ -418,17 +421,20 @@
 
         // South
         (SOUTH):::<={
-          location.x = left - ZONE_CONTENT_PADDING;
-          location.y = top+ZONE_BUILDING_MINIMUM_HEIGHT+ZONE_CONTENT_PADDING-1;
+          @:location = _field.addPortal(
+            x : left - ZONE_CONTENT_PADDING,
+            y : top+ZONE_BUILDING_MINIMUM_HEIGHT+ZONE_CONTENT_PADDING-1,
+            width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
+            height: 1,
+            portalData : {
+              linkedPortalID : 'landmark-portal'
+            }
+          );
+            
           mark.x = location.x;
           mark.y = location.y;
           
-          location.landmark.addLocation(
-            location,
-            width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
-            height: 1
-          );
-          location.landmark.addLocation(
+          location.field.addLocation(
             location:mark,
             width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             height: 1,
@@ -564,12 +570,12 @@
 
     @:Location = import(module:'base/map/location.mt');
 
-    this.constructor = ::(map, landmark, category => Number, topDeco => String, bottomDeco => String) {
+    this.constructor = ::(map, field, category => Number, topDeco => String, bottomDeco => String) {
       _topDeco = map.addScenerySymbol(character:topDeco);
       _bottomDeco = map.addScenerySymbol(character:bottomDeco);
       unitsWide = random.integer(from:ZONE_MINIMUM_SPAN, to:ZONE_MAXIMUM_SPAN); 
       unitsHigh = random.integer(from:ZONE_MINIMUM_SPAN, to:ZONE_MAXIMUM_SPAN); 
-      _landmark = landmark;
+      _field = field;
 
       if (unitsWide > ZONE_MAXIMUM_SPAN ||
         unitsHigh > ZONE_MAXIMUM_SPAN)
@@ -717,14 +723,14 @@
       
       // returns false if cant fit the location
       addPortal::(portalSpec) {
-        @:Landmark = import(module:'base/map/landmark.mt');
+        @:Field = import(module:'base/map/field.mt');
 
         @:createPortalFromSpecification:: {
           @:spec = {...portalSpec};
-          @:landmarkID = portalSpec.id;
+          @:fieldID = portalSpec.id;
           spec.id = 'base:portal'
-          @:loc = _landmark.createLocationFromSpecification(spec);
-          loc.data.linkedPortalLandmarkID = landmarkID;
+          @:loc = _field.createLocationFromSpecification(spec);
+          loc.data.linkedPortalFieldID = fieldID;
           return loc;
         }
 
@@ -736,14 +742,13 @@
         locationLeft.data.linkedPortalID = 'structure-entrance-left';
         locationRight.data.linkedPortalID = 'structure-entrance-right';
       
-        locationLeft.portal.addChainItem(:locationRight);
-        locationRight.portal.addChainItem(:locationLeft);
+        locationLeft.portal.addProxy(:locationRight);
 
 
 
-        @:landmarkBase = Landmark.database.find(:portalSpec.id);
+        @:fieldBase = Field.database.find(:portalSpec.id);
         
-        @:size = if (landmarkBase.hasTraits(:Landmark.TRAIT.STRUCTURE_LARGE)) 2 else 1;
+        @:size = if (fieldBase.hasTraits(:Field.TRAIT.STRUCTURE_LARGE)) 2 else 1;
         when(random.flipCoin() && size == 1) ::<= {
           when(freeSpaces->keycount == 0) false;
           
@@ -754,7 +759,7 @@
             name: portalSpec.name,
             locationLeft,
             locationRight,
-            symbol:if (landmarkBase.hasTraits(:Landmark.TRAIT.STRUCTURE_RESIDENTIAL)) empty else portalSpec.symbol,
+            symbol:if (fieldBase.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)) empty else portalSpec.symbol,
             left:space.x * ZONE_BUILDING_MINIMUM_WIDTH + _x+ZONE_CONTENT_PADDING,
             top:space.y * ZONE_BUILDING_MINIMUM_HEIGHT + _y+ZONE_CONTENT_PADDING
           );
@@ -795,7 +800,7 @@
                   name: portalSpec.name,
                   locationLeft,
                   locationRight,
-                  symbol:if (landmarkBase.hasTraits(:Landmark.TRAIT.STRUCTURE_RESIDENTIAL)) empty else portalSpec.symbol,
+                  symbol:if (fieldBase.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)) empty else portalSpec.symbol,
                   left:_x + left * ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING,
                   top: _y + space0.y * ZONE_BUILDING_MINIMUM_HEIGHT+ZONE_CONTENT_PADDING
                 );
@@ -805,7 +810,7 @@
                   name: portalSpec.name,
                   locationLeft,
                   locationRight,
-                  symbol:if (landmarkBase.hasTraits(:Landmark.TRAIT.STRUCTURE_RESIDENTIAL)) empty else portalSpec.symbol,
+                  symbol:if (fieldBase.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)) empty else portalSpec.symbol,
                   left:_x + space0.x * ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING,
                   top: _y + top * ZONE_BUILDING_MINIMUM_HEIGHT+ZONE_CONTENT_PADDING
                 );              
@@ -828,13 +833,13 @@
 
 
 
-return ::(mapHint => Object, landmark, objects) {
+return ::(mapHint => Object, field, objects) {
   @Location = import(module:'base/map/location.mt');
 
   @map; 
   @width;
   @height;
-  @landmark
+  @field
   @hasZoningWalls = true;
   @hasFillerBuildings = true;
   @zones = [];
@@ -940,7 +945,7 @@ return ::(mapHint => Object, landmark, objects) {
   // out in the open. Else, it must be touching an existing zone 
   // on its side
   @:addZone ::(category) {
-    @zone = Zone.new(map:map, landmark, category, topDeco, bottomDeco);
+    @zone = Zone.new(map:map, field, category, topDeco, bottomDeco);
     @top;
     @left;
     @alongIcoord;
@@ -1065,8 +1070,8 @@ return ::(mapHint => Object, landmark, objects) {
 
 
   return ::<= {
-    @:Landmark = import(module:'base/map/landmark.mt');
-    map = landmark.map;
+    @:Field = import(module:'base/map/field.mt');
+    map = field.map;
     map.paged = false;
     map.undefinedCharacter = ' ';
     width = STRUCTURE_MAP_SIZE+STRUCTURE_MAP_PADDING*2;
@@ -1086,13 +1091,13 @@ return ::(mapHint => Object, landmark, objects) {
     // special function that adds a location value 
     // to the map in a designated zoning area.
     foreach(objects) ::(k, v) {
-      @:base = Landmark.database.find(:v.id);
-      @:category = if (base.hasTraits(:Landmark.TRAIT.STRUCTURE_RESIDENTIAL))
-        Landmark.TRAIT.STRUCTURE_RESIDENTIAL
-      else if (base.hasTraits(:Landmark.TRAIT.STRUCTURE_BUSINESS))
-        Landmark.TRAIT.STRUCTURE_BUSINESS 
+      @:base = Field.database.find(:v.id);
+      @:category = if (base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL))
+        Field.TRAIT.STRUCTURE_RESIDENTIAL
+      else if (base.hasTraits(:Field.TRAIT.STRUCTURE_BUSINESS))
+        Field.TRAIT.STRUCTURE_BUSINESS 
       else 
-        Landmark.TRAIT.STRUCTURE_UTILITY
+        Field.TRAIT.STRUCTURE_UTILITY
     
     
     

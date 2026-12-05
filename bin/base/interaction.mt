@@ -64,8 +64,8 @@ Interaction.newEntry(
       world.accoladeEnable(name:'hasVandalized');
 
 
-      if (location.landmark.peaceful) ::<= {
-        location.landmark.peaceful = false;
+      if (location.field.peaceful) ::<= {
+        location.field.peaceful = false;
         windowEvent.queueMessage(text:'Even though you did a poor job, the people here are now aware of your aggression.');
       }        
     }
@@ -109,8 +109,8 @@ Interaction.newEntry(
     isAvailable ::(location, party) <- true,
     interact ::(location, party) {
       when (location.base.id != 'base:decoration') empty;
-      location.landmark.data.decorationCh = ' '->setCharCodeAt(index:0, value:random.integer(from:33, to:126)); 
-      location.landmark.map.getItem(:location).symbol = location.landmark.data.decorationCh
+      location.field.data.decorationCh = ' '->setCharCodeAt(index:0, value:random.integer(from:33, to:126)); 
+      location.field.map.getItem(:location).symbol = location.field.data.decorationCh
     }
   }
 )
@@ -278,7 +278,7 @@ Interaction.newEntry(
         
           windowEvent.queueMessage(text: 'The way is now clear.');
           windowEvent.queueCallback(::{
-            @:map = location.landmark.map;
+            @:map = location.field.map;
             map.disableWall(x:location.x, y:location.y)
             map.removeIem(:location);
           });
@@ -374,7 +374,7 @@ Interaction.newEntry(
           
           windowEvent.queueCustom(
             onEnter ::{
-              @:map = location.landmark.map;
+              @:map = location.field.map;
               map.disableWall(x:location.x, y:location.y)
               map.removeItem(:location);
 
@@ -402,7 +402,7 @@ Interaction.newEntry(
                       enemies: [
                         nest
                       ],
-                      landmark: {},
+                      field: {},
                       onEnd::(result) {
                         @:instance = import(module:'base/instance.mt');
                         when(!world.battle.partyWon()) 
@@ -523,7 +523,7 @@ Interaction.newEntry(
           when(choice == 0) empty;
           @whom = party.members[choice-1];
     
-          @:test = location.landmark.island.newAggressor();
+          @:test = location.field.island.newAggressor();
           if (random.try(percentSuccess:70))
             location.data.detected = (test.stats.INT < whom.stats.INT)
           else
@@ -569,12 +569,12 @@ Interaction.newEntry(
 
 
         if (location.peaceful == false && !talkee.isIncapacitated()) ::<= {
-          @:Landmark = import(module:'base/map/landmark.mt');
+          @:Field = import(module:'base/map/field.mt');
 
 
-          if (location.landmark.base.hasTraits(:Landmark.TRAIT.GUARDED)) ::<= {
+          if (location.field.base.hasTraits(:Field.TRAIT.GUARDED)) ::<= {
             windowEvent.queueMessage(speaker:talkee.name, text:'Guards! Guards! Help!');
-            Scene.start(id:'base:scene_guards0', onDone::{}, location, landmark:location.landmark);
+            Scene.start(id:'base:scene_guards0', onDone::{}, location, field:location.field);
           } else ::<= {
             @:world = import(module:'base/world.mt');
             windowEvent.queueMessage(speaker:talkee.name, text:'You never should have come here!');
@@ -582,7 +582,7 @@ Interaction.newEntry(
               party,              
               allies: party.members,
               enemies: [talkee],
-              landmark: {},
+              field: {},
               onEnd::(result) {
                 @:instance = import(module:'base/instance.mt');
                 when(!world.battle.partyWon()) 
@@ -734,7 +734,7 @@ Interaction.newEntry(
               text:'Someone sits next to you.'
             );   
             
-            @:talkee = location.landmark.island.newInhabitant();
+            @:talkee = location.field.island.newInhabitant();
             talkee.adventurous = true;
             
             
@@ -967,7 +967,7 @@ Interaction.newEntry(
 
           // drunkard
           (chance < 0.88)::<= {              
-          @:talkee = location.landmark.island.newInhabitant();
+          @:talkee = location.field.island.newInhabitant();
           talkee.supportArts = []; // drunk, no supports
           talkee.anonymize();
           windowEvent.queueMessage(
@@ -991,7 +991,7 @@ Interaction.newEntry(
             party,              
             allies: party.members,
             enemies: [talkee],
-            landmark: {},
+            field: {},
             onEnd::(result) {
               @:instance = import(module:'base/instance.mt');
               when(!world.battle.partyWon())
@@ -1009,7 +1009,7 @@ Interaction.newEntry(
                 windowEvent.queueMessage(
                   text:'The guards are alerted of the death.'
                 );              
-                location.landmark.peaceful = false;
+                location.field.peaceful = false;
               } else ::<= {
                 windowEvent.queueMessage(
                   speaker: 'Bartender',
@@ -1557,7 +1557,7 @@ Interaction.newEntry(
           party,              
           allies: party.members,
           enemies: [location.ownedBy],
-          landmark: {},
+          field: {},
           onEnd::(result) {
             @:instance = import(module:'base/instance.mt');
             if (!world.battle.partyWon()) 
@@ -1638,7 +1638,7 @@ Interaction.newEntry(
           party,              
           allies: party.members,
           enemies: [location.ownedBy],
-          landmark: {},
+          field: {},
           onEnd::(result) {
             @:instance = import(module:'base/instance.mt');
             if (!world.battle.partyWon()) 
@@ -1765,7 +1765,7 @@ Interaction.newEntry(
       
       if (seller == empty) {
         seller = ::? {
-          foreach(location.landmark.locations) ::(k, v) {
+          foreach(location.field.locations) ::(k, v) {
             if (v.base.id == 'base:shop') {
               breakpoint();
               send(:v.ownedBy);
@@ -1794,7 +1794,7 @@ Interaction.newEntry(
           party,              
           allies: party.members,
           enemies: [seller],
-          landmark: {},
+          field: {},
           onEnd::(result) {
             @:instance = import(module:'base/instance.mt');
             if (!world.battle.partyWon()) 
@@ -2275,23 +2275,23 @@ Interaction.newEntry(
           
           windowEvent.queueCustom( 
             onEnter::{
-            @:Landmark = import(module:'base/map/landmark.mt');
+            @:Field = import(module:'base/map/field.mt');
             @:instance = import(module:'base/instance.mt');
 
 
             world.loadIsland(key, onDone::(island) {
-              @:gate = world.island.landmarks->filter(::(value) <- value.base.id == 'base:wyvern-gate')[0];
+              @:gate = world.island.fields->filter(::(value) <- value.base.id == 'base:wyvern-gate')[0];
               when(gate == empty)
                 error(:'Visiting an island in this manner requires a wyvern gate to exist on the target island.');
               
               
-              world.island.travelIntoLandmark(
-                landmark:gate,
+              world.island.travelIntoField(
+                field:gate,
                 onLoad ::{
                   gate.loadContent();
                   @:loc = gate.locations->filter(::(value) <- value.base.id == 'base:gate')[0];
                   when(loc == empty)
-                    error(:'Visiting a wyvern-gate landmark without a gate location is unsupported when traveling in this manner.');
+                    error(:'Visiting a wyvern-gate field without a gate location is unsupported when traveling in this manner.');
                     
                   gate.map.setPointer(x:loc.x, y:loc.y);
                 },
@@ -2328,14 +2328,14 @@ Interaction.newEntry(
         text: 'The party was teleported elsewhere on the floor.'
       );
       
-      @:warp = [...location.landmark.locations]->filter(by::(value) <- value.worldID == location.data.warpPoint)[0]
+      @:warp = [...location.field.locations]->filter(by::(value) <- value.worldID == location.data.warpPoint)[0]
       
       when(warp == empty)
         windowEvent.queueMessage(
           text: 'The warp column doesn\'t seem active.'
         );
       
-      location.landmark.map.setPointer(
+      location.field.map.setPointer(
         x:warp.x,
         y:warp.y
       );
@@ -2353,31 +2353,31 @@ Interaction.newEntry(
     isAvailable ::(location, party) <- true,
     interact ::(location, party) {
       
-      if (location.targetLandmark == empty) ::<={
+      if (location.targetField == empty) ::<={
       
-        if (location.landmark.floor > 5 && random.number() > 0.5 - (0.2*(location.landmark.floor - 5))) ::<= {
-          @:Landmark = import(module:'base/map/landmark.mt');
+        if (location.field.floor > 5 && random.number() > 0.5 - (0.2*(location.field.floor - 5))) ::<= {
+          @:Field = import(module:'base/map/field.mt');
           
-          location.targetLandmark = Landmark.new(
-            island : location.landmark.island,
-            base:Landmark.database.find(id:'base:shrine-lost-floor')
+          location.targetField = Field.new(
+            island : location.field.island,
+            base:Field.database.find(id:'base:shrine-lost-floor')
           );
-          location.targetLandmark.loadContent();
+          location.targetField.loadContent();
 
         } else ::<= {
-          @:Landmark = import(module:'base/map/landmark.mt');
+          @:Field = import(module:'base/map/field.mt');
           
-          location.targetLandmark = Landmark.new(
-            island : location.landmark.island,
-            base:Landmark.database.find(id:location.landmark.base.id),
-            floorHint:location.landmark.floor+1
+          location.targetField = Field.new(
+            island : location.field.island,
+            base:Field.database.find(id:location.field.base.id),
+            floorHint:location.field.floor+1
           )
-          location.targetLandmark.loadContent();
+          location.targetField.loadContent();
           
-          location.targetLandmark.name = 'Shrine ('+location.targetLandmark.floor+'F)';
+          location.targetField.name = 'Shrine ('+location.targetField.floor+'F)';
         }
 
-        location.targetLandmarkEntry = location.targetLandmark.getRandomEmptyPosition();      
+        location.targetFieldEntry = location.targetField.getRandomEmptyPosition();      
       }
 
       windowEvent.queueMessage(
@@ -2387,12 +2387,12 @@ Interaction.newEntry(
       windowEvent.queueCustom(
         onEnter:: {
           @:instance = import(module:'base/instance.mt');
-          location.targetLandmark.visit();
-          location.targetLandmark.map.setPointer(
-            x:location.targetLandmarkEntry.x,
-            y:location.targetLandmarkEntry.y
+          location.targetField.visit();
+          location.targetField.map.setPointer(
+            x:location.targetFieldEntry.x,
+            y:location.targetFieldEntry.y
           );
-          location.targetLandmark.travel();
+          location.targetField.travel();
         }
       )
     },
@@ -2446,7 +2446,7 @@ Interaction.newEntry(
       @:world = import(module:'base/world.mt');
       windowEvent.queueMessage(text: 'The stairs lead nowhere.');
 
-      @:items = location.landmark.map.itemsAt(x:location.x, y:location.y)->filter(::(value) <- value.data != location);
+      @:items = location.field.map.itemsAt(x:location.x, y:location.y)->filter(::(value) <- value.data != location);
       when(items->size == 0) 
         empty;
 
@@ -2457,7 +2457,7 @@ Interaction.newEntry(
               party,              
               allies: party.members,
               enemies: v.data.entities,
-              landmark: {},
+              field: {},
               onEnd::(result) {
                 @:instance = import(module:'base/instance.mt');
                 if (!world.battle.partyWon()) 
@@ -2488,8 +2488,8 @@ Interaction.newEntry(
 
       windowEvent.queueCustom(
         onEnter ::{
-          location.landmark.island.travel(
-            startAnimationRenderable : location.landmark.map
+          location.field.island.travel(
+            startAnimationRenderable : location.field.map
           );
         }
       );
@@ -2508,25 +2508,25 @@ Interaction.newEntry(
     interact ::(location, party) {
       @:world = import(module:'base/world.mt');
 
-      if (location.targetLandmark == empty) ::<={
-        @:Landmark = import(module:'base/map/landmark.mt');
+      if (location.targetField == empty) ::<={
+        @:Field = import(module:'base/map/field.mt');
         
 
-        location.targetLandmark = Landmark.new(
-          island : location.landmark.island,
-          base:Landmark.database.find(id:'base:treasure-room')
+        location.targetField = Field.new(
+          island : location.field.island,
+          base:Field.database.find(id:'base:treasure-room')
         )
-        location.targetLandmark.loadContent();
-        location.targetLandmarkEntry = location.targetLandmark.getRandomEmptyPosition();
+        location.targetField.loadContent();
+        location.targetFieldEntry = location.targetField.getRandomEmptyPosition();
       }
       @:instance = import(module:'base/instance.mt');
 
-      location.targetLandmark.visit();
-      location.targetLandmark.map.setPointer(
-        x:location.targetLandmarkEntry.x,
-        y:location.targetLandmarkEntry.y
+      location.targetField.visit();
+      location.targetField.map.setPointer(
+        x:location.targetFieldEntry.x,
+        y:location.targetFieldEntry.y
       );
-      location.targetLandmark.travel();
+      location.targetField.travel();
     }
   }
 )      
@@ -2574,8 +2574,8 @@ Interaction.newEntry(
 
 
         @:e = [
-          location.landmark.island.newInhabitant(professionHint:'base:guard'),
-          location.landmark.island.newInhabitant(professionHint:'base:guard')            
+          location.field.island.newInhabitant(professionHint:'base:guard'),
+          location.field.island.newInhabitant(professionHint:'base:guard')            
         ];
         
         foreach(e)::(index, guard) {
@@ -2617,7 +2617,7 @@ Interaction.newEntry(
           party,              
           allies: party.members,
           enemies: e,
-          landmark: {},
+          field: {},
           onEnd::(result) {
             @:instance = import(module:'base/instance.mt');
             if (!world.battle.partyWon()) 
@@ -2626,8 +2626,8 @@ Interaction.newEntry(
           }
         );
                   
-        if (location.landmark.peaceful) ::<= {
-          location.landmark.peaceful = false;
+        if (location.field.peaceful) ::<= {
+          location.field.peaceful = false;
           windowEvent.queueMessage(text:'The people here are now aware of your aggression.');
         }        
 
@@ -2846,7 +2846,7 @@ Interaction.newEntry(
         @:members = [];
 
         for(0, count)::(i) {
-          @:combatant = location.landmark.island.newInhabitant();
+          @:combatant = location.field.island.newInhabitant();
           @:weapon = getAWeapon(from:combatant);
           combatant.equip(item:weapon, slot:Entity.EQUIP_SLOTS.HAND_LR, silent:true, inventory: combatant.inventory);
 
@@ -3012,13 +3012,13 @@ Interaction.newEntry(
                         party,              
                         allies: teamA.members,
                         enemies: teamB.members,
-                        landmark: {},
+                        field: {},
                         renderable : {
                           render:: {
                             canvas.fill();                          
                           }
                         },
-                        onTurn ::(landmark, entity, battle) {
+                        onTurn ::(field, entity, battle) {
                           if (random.number() < 0.7) ::<= {
                             windowEvent.queueMessage(text:random.pickArrayItem(list:[
                               '"YEAH, tear them limb from limb!"',
@@ -3532,7 +3532,7 @@ Interaction.newEntry(
             @:Entity = import(module:'base/entity.mt');
             @:Damage = import(module:'base/entity/damage.mt');
 
-            @:statue = location.landmark.island.newInhabitant();
+            @:statue = location.field.island.newInhabitant();
             statue.name = 'the Wyvern Statue';
             @:landed = whom.damage(
               attacker: statue,
@@ -3774,7 +3774,7 @@ Interaction.newEntry(
         world.party.addGoldAnimated(amount:location.inventory.gold, onDone::{});  
       }
       location.inventory.clear();
-      location.landmark.removeLocation(:location);
+      location.field.removeLocation(:location);
       
     }
   }

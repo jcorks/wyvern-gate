@@ -217,7 +217,7 @@ const Settings = {
             const newP = patterns.Default;
             canvas.setPattern(newP);
             const save = self.save();
-            saveProjectData(ch, data);
+            saveProjectData(ch, save);
 
             rebuildProjectPulldown();
             self.loadProjectName(ch);

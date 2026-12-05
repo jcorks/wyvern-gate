@@ -18,10 +18,10 @@
 @:loading = import(module:'base/widgets/loading.mt');
 @:romanNum = import(module:'base/util/romannumerals.mt');
 @:ParticleEmitter = import(module:'core/graphics/particle.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Island = import(module:'base/map/island.mt');
 @:Species = import(module:'base/entity/species.mt');
-@:LandmarkEvent = import(module:'base/event/landmark.mt');
+@:FieldEvent = import(module:'base/event/field.mt');
 @:DungeonMap = import(:'base/map/dungeon.mt');
 @:Profession = import(module:'base/entity/profession.mt');
 @:Arts = import(module:'base/arts.mt');
@@ -57,7 +57,7 @@ return LoadableClass.create(
 
       // gets the vault location
       vault : {
-        get ::<- (world.island.landmarks[0].locations->filter(::(value) <- value.id == 'therogue:the-vault'))[0]
+        get ::<- (world.island.fields[0].locations->filter(::(value) <- value.id == 'therogue:the-vault'))[0]
       },
       
       unlocks : {

@@ -4,7 +4,7 @@
 @:class = import(module:'Matte.Core.Class');
 @:databaseItemMutatorClass = import(module:'core/data/databaseitemmutatorclass.mt');
 @:random = import(module:'core/random.mt');
-@:Encounter = import(module:'base/event/landmark/encounter.mt');
+@:Encounter = import(module:'base/event/field/encounter.mt');
 @:Inventory = import(module:'base/item/inventory.mt');
 @:Item = import(module:'base/item.mt');
 @:Entity = import(module:'base/entity.mt');
@@ -17,7 +17,7 @@
 
 
 @:reset ::{
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:item-specter',
     kind : KIND.HOSTILE,
@@ -29,9 +29,9 @@ LandmarkEvent.database.newEntry(
         symbol : 'x',
         speciesID : 'base:wyvern-specter',
         professionID : 'base:wyvern-specter',
-        maxEncounters : if (parent.landmark.floor == 0 || parent.landmark.floor%3 != 0) 0 else 3,
+        maxEncounters : if (parent.field.floor == 0 || parent.field.floor%3 != 0) 0 else 3,
         maxSimultaneousEncounters : 3,
-        membersPerTeam : if (parent.landmark.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
+        membersPerTeam : if (parent.field.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
         townsfolk: false,
         name : 'the Wyvern Specter',
         
@@ -53,7 +53,7 @@ LandmarkEvent.database.newEntry(
     ,
     
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -64,22 +64,22 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:dungeon-encounters',
     kind : KIND.HOSTILE,
     rarity : 100,
     tier : 0,
     startup ::(parent, x, y) {
-      @:landmark = parent.landmark;
+      @:field = parent.field;
       @:a = if (random.try(percentSuccess:10)) 
         Encounter.new(
         parent,
           symbol : '*',
           
-          maxEncounters : if (parent.landmark.floor == 0) 0 else 10,
+          maxEncounters : if (parent.field.floor == 0) 0 else 10,
           maxSimultaneousEncounters : 5,
-          membersPerTeam : if (landmark.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
+          membersPerTeam : if (field.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
           townsfolk: true,
           
           
@@ -103,9 +103,9 @@ LandmarkEvent.database.newEntry(
         parent,
           symbol : '*',
           
-          maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+          maxEncounters : if (parent.field.floor == 0) 0 else 2,
           maxSimultaneousEncounters : random.integer(from:1, to:2),
-          membersPerTeam : if (landmark.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
+          membersPerTeam : if (field.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
           townsfolk: true,
           
           
@@ -129,7 +129,7 @@ LandmarkEvent.database.newEntry(
     },
     
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -140,7 +140,7 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:the-beast',
     kind : KIND.HOSTILE,
@@ -153,7 +153,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'B',
         speciesID : 'base:beast',
         professionID : 'base:beast',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         membersPerTeam : 1,
         townsfolk: false,
@@ -177,7 +177,7 @@ LandmarkEvent.database.newEntry(
     ,
     
     events : {      
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       },
     },
@@ -189,7 +189,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:flaming-skull',
     kind : KIND.HOSTILE,
@@ -202,7 +202,7 @@ LandmarkEvent.database.newEntry(
         symbol : '@',
         speciesID : 'base:flaming-skull',
         professionID : 'base:flaming-skull',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : if (random.try(percentSuccess:20)) 2 else 1,
         membersPerTeam : 1,
         townsfolk: false,
@@ -221,7 +221,7 @@ LandmarkEvent.database.newEntry(
     ,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -233,7 +233,7 @@ LandmarkEvent.database.newEntry(
 
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:gnome',
     kind : KIND.HOSTILE,
@@ -246,7 +246,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'g',
         speciesID : 'base:gnome',
         professionID : 'base:gnome',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : if (random.try(percentSuccess:20)) 2 else 1,
         membersPerTeam : 1,
         townsfolk: false,
@@ -264,7 +264,7 @@ LandmarkEvent.database.newEntry(
     ,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -275,7 +275,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:skeleton',
     kind : KIND.HOSTILE,
@@ -288,7 +288,7 @@ LandmarkEvent.database.newEntry(
         symbol : '#',
         speciesID : 'base:skeleton',
         professionID : 'base:skeleton',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : if (random.try(percentSuccess:40)) 2 else 1,
         membersPerTeam : 1,
         townsfolk: false,
@@ -305,7 +305,7 @@ LandmarkEvent.database.newEntry(
       )
     ,
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -316,7 +316,7 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:the-mirror',
     kind : KIND.HOSTILE,
@@ -334,7 +334,7 @@ LandmarkEvent.database.newEntry(
           state.name = state.name + ' (clone)';
           return Entity.new(parent, state)
         }),
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         townsfolk: false,
         forceDrop : Inventory.new(
@@ -355,7 +355,7 @@ LandmarkEvent.database.newEntry(
     },
     
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -367,7 +367,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:golden-automaton',
     tier : 1,
@@ -380,7 +380,7 @@ LandmarkEvent.database.newEntry(
         symbol : '$',
         speciesID : 'base:golden-automaton',
         professionID : 'base:golden-automaton',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         membersPerTeam : 1,
         townsfolk: false,
@@ -400,7 +400,7 @@ LandmarkEvent.database.newEntry(
     ,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -411,7 +411,7 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:gold-slime',
     tier : 0,
@@ -424,7 +424,7 @@ LandmarkEvent.database.newEntry(
         symbol : 's',
         speciesID : 'base:gold-slime',
         professionID : 'base:gold-slime',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         membersPerTeam : 1,
         townsfolk: false,
@@ -454,7 +454,7 @@ LandmarkEvent.database.newEntry(
     ,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -466,7 +466,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:creature-encounters',
     tier : 0,
@@ -476,8 +476,8 @@ LandmarkEvent.database.newEntry(
       Encounter.new(
         parent,
         symbol : '{',
-        teamArchetype : [parent.landmark.island.newHostileCreature()],
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        teamArchetype : [parent.field.island.newHostileCreature()],
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         townsfolk: false,
         
@@ -493,7 +493,7 @@ LandmarkEvent.database.newEntry(
     ,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -504,7 +504,7 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:mimic',
     kind : KIND.HOSTILE,
@@ -517,7 +517,7 @@ LandmarkEvent.database.newEntry(
         symbol : '\\',
         speciesID : 'base:mimic',
         professionID : 'base:mimic',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         townsfolk: false,
         
@@ -532,7 +532,7 @@ LandmarkEvent.database.newEntry(
     ,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -545,7 +545,7 @@ LandmarkEvent.database.newEntry(
 
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:slimequeen',
     startup ::(parent, x, y) <-
@@ -555,7 +555,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'O',
         speciesID : 'base:slimequeen',
         professionID : 'base:slimequeen',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         townsfolk: false,
         
@@ -580,7 +580,7 @@ LandmarkEvent.database.newEntry(
     rarity : 200,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -594,7 +594,7 @@ LandmarkEvent.database.newEntry(
 
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:cave-bat',
     rarity : 100,
@@ -605,7 +605,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'b',
         speciesID : 'base:cave-bat',
         professionID : 'base:cave-bat',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : 2,
         townsfolk: false,
         
@@ -624,7 +624,7 @@ LandmarkEvent.database.newEntry(
 
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -636,7 +636,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:the-snakesiren',
     rarity : 200,
@@ -649,7 +649,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'S',
         speciesID : 'base:snake-siren',
         professionID : 'base:snake-siren',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         townsfolk: false,
         
@@ -667,7 +667,7 @@ LandmarkEvent.database.newEntry(
     tier : 2,
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         when(data == empty) empty;
         data.step();
       }
@@ -680,7 +680,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:shadowling',
     rarity : 100,
@@ -691,7 +691,7 @@ LandmarkEvent.database.newEntry(
         symbol : '.',
         speciesID : 'base:shadowling',
         professionID : 'base:shadowling',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : 2,
         townsfolk: false,
         
@@ -715,7 +715,7 @@ LandmarkEvent.database.newEntry(
 
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -727,7 +727,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:mobile-mushroom',
     rarity : 100,
@@ -738,7 +738,7 @@ LandmarkEvent.database.newEntry(
         symbol : 't',
         speciesID : 'base:mobile-mushroom',
         professionID : 'base:mobile-mushroom',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : 2,
         townsfolk: false,
         
@@ -757,7 +757,7 @@ LandmarkEvent.database.newEntry(
 
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -768,7 +768,7 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:giant-flea',
     rarity : 100,
@@ -779,7 +779,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'f',
         speciesID : 'base:giant-flea',
         professionID : 'base:giant-flea',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 2,
+        maxEncounters : if (parent.field.floor == 0) 0 else 2,
         maxSimultaneousEncounters : 2,
         townsfolk: false,
         
@@ -796,7 +796,7 @@ LandmarkEvent.database.newEntry(
     kind : KIND.HOSTILE,
     tier : 1,
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -807,7 +807,7 @@ LandmarkEvent.database.newEntry(
   }
 );
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:monolith',
     rarity : 100,
@@ -818,7 +818,7 @@ LandmarkEvent.database.newEntry(
         symbol : ']',
         speciesID : 'base:monolith',
         professionID : 'base:monolith',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
         townsfolk: false,
         
@@ -835,7 +835,7 @@ LandmarkEvent.database.newEntry(
     kind : KIND.HOSTILE,
     tier : 1,
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -847,7 +847,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:chair',
     rarity : 800,
@@ -858,7 +858,7 @@ LandmarkEvent.database.newEntry(
         symbol : 'n',
         speciesID : 'base:wyvern-specter',
         professionID : 'base:wyvern-specter',
-        maxEncounters : if (parent.landmark.floor == 0) 0 else 1,
+        maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : random.integer(from:1, to:1),
         townsfolk: false,
         
@@ -876,7 +876,7 @@ LandmarkEvent.database.newEntry(
 
 
     events : {
-      onStep ::(data, landmark) {
+      onStep ::(data, field) {
         data.step();
       }
     },
@@ -888,7 +888,7 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:funny-tiles',
     kind : KIND.HOSTILE ,
@@ -897,8 +897,8 @@ LandmarkEvent.database.newEntry(
     startup ::(parent, x, y) {
       when(random.try(percentSuccess:85)) empty;
     
-      @:landmark = parent.landmark;
-      @:map = parent.landmark.map;
+      @:field = parent.field;
+      @:map = parent.field.map;
       @:area = map.getRandomArea();
       @:blastRadius = random.integer(from:3, to:6);
       @:isBenign = random.flipCoin();
@@ -912,9 +912,9 @@ LandmarkEvent.database.newEntry(
           if (distance(x0:x, y0:y, x1:area.x + area.width/2, y1:area.y + area.height/2) < blastRadius) ::<= {
             @:items = map.itemsAt(x:x, y:y) 
             if (items == empty) 
-              landmark.addLocation(
+              field.addLocation(
                 location : Location.new(
-                  landmark: landmark,
+                  field: field,
                   base: Location.database.find(id:
                     if (isBenign)
                       'base:water-tile'
@@ -941,23 +941,23 @@ LandmarkEvent.database.newEntry(
 );
 
 
-LandmarkEvent.database.newEntry(
+FieldEvent.database.newEntry(
   data : {
     id: 'base:dark-tree',
     kind : KIND.HOSTILE ,
     tier : 0,
     rarity : 400,
     startup ::(parent, x, y) {
-      @:landmark = parent.landmark;
-      @:map = parent.landmark.map;
+      @:field = parent.field;
+      @:map = parent.field.map;
       @:Location = import(module:'base/map/location.mt');
     
       for(0, random.integer(from:5, to:8)) ::(i) {
         @:area = map.getRandomEmptyArea();
         when(area.isOccupied) empty;
-        landmark.addLocation(
+        field.addLocation(
           location : Location.new(
-            landmark: landmark,
+            field: field,
             base: Location.database.find(id:
               'base:dark-tree'
             ),
@@ -984,9 +984,9 @@ LandmarkEvent.database.newEntry(
 }
 
 // essentially an opaque wrapper for custom per-step 
-// controllers of landmarks.
-@:LandmarkEvent = databaseItemMutatorClass.create(
-  name : 'Wyvern.LandmarkEvent',
+// controllers of fields.
+@:FieldEvent = databaseItemMutatorClass.create(
+  name : 'Wyvern.FieldEvent',
   
   statics : {
     KIND : {get ::<- KIND}
@@ -996,7 +996,7 @@ LandmarkEvent.database.newEntry(
   },
   
   database : Database.new(
-    name:'Wyvern.LandmarkEvent.Base',
+    name:'Wyvern.FieldEvent.Base',
     attributes : {
       id : String,
       startup : Function,
@@ -1014,11 +1014,11 @@ LandmarkEvent.database.newEntry(
   
   define::(this, state) {
     
-    @landmark_;
+    @field_;
         
     this.interface = {
       initialize ::(parent) {
-        landmark_ = parent;
+        field_ = parent;
       },
             
       defaultLoad ::(base, x, y) {
@@ -1026,20 +1026,20 @@ LandmarkEvent.database.newEntry(
         state.data = base.startup(parent:this, x, y);
       },
       
-      landmark : {
-        get ::<- landmark_
+      field : {
+        get ::<- field_
       },
       
       step::{
         state.base.emit(event:'onStep',
-          landmark:landmark_,
+          field:field_,
           data:state.data
         )
       },
 
       incrementTime::{
         state.base.emit(event:'onIncrementTime',
-          landmark:landmark_,
+          field:field_,
           data:state.data
         );
       },
@@ -1053,4 +1053,4 @@ LandmarkEvent.database.newEntry(
 );
 
 
-return LandmarkEvent;
+return FieldEvent;

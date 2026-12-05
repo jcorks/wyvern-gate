@@ -13,8 +13,8 @@ return ::{
       possibleLandmarks : [
         
       ],
-      minAdditionalLandmarkCount : 0,
-      maxAdditionalLandmarkCount : 0,
+      minAdditionalFieldCount : 0,
+      maxAdditionalFieldCount : 0,
       minSize : 20,//80,
       maxSize : 20, //130,
       events : [
@@ -47,8 +47,8 @@ return ::{
       possibleLandmarks : [
         
       ],
-      minAdditionalLandmarkCount : 0,
-      maxAdditionalLandmarkCount : 0,
+      minAdditionalFieldCount : 0,
+      maxAdditionalFieldCount : 0,
       minSize : 30,//80,
       maxSize : 40, //130,
       events : [
@@ -82,8 +82,8 @@ return ::{
       possibleLandmarks : [
         
       ],
-      minAdditionalLandmarkCount : 0,
-      maxAdditionalLandmarkCount : 0,
+      minAdditionalFieldCount : 0,
+      maxAdditionalFieldCount : 0,
       minSize : 30,//80,
       maxSize : 40, //130,
       events : [
@@ -116,8 +116,8 @@ return ::{
       possibleLandmarks : [
         
       ],
-      minAdditionalLandmarkCount : 0,
-      maxAdditionalLandmarkCount : 0,
+      minAdditionalFieldCount : 0,
+      maxAdditionalFieldCount : 0,
       minSize : 30,//80,
       maxSize : 40, //130,
       events : [

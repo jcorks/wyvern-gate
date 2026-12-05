@@ -33,7 +33,7 @@
 
 
 
-@:battleLoot ::(rngLoot, defeated, landmark, party, finishEnd) {
+@:battleLoot ::(rngLoot, defeated, field, party, finishEnd) {
 
   @:Item = import(module:'base/item.mt');
 
@@ -93,7 +93,7 @@
     @:enemyAIs = [];
     @onEnemyTurn_;
     @onAllyTurn_;
-    @landmark_;
+    @field_;
     @active = false;
     @ended;
     @entityTurn;
@@ -127,7 +127,7 @@
     @onTurnPrep_;
     
     @:requestRedrawBG ::{
-      if (!windowEvent.invalidateCache(:'VisitLandmark')) 
+      if (!windowEvent.invalidateCache(:'VisitField')) 
         windowEvent.invalidateCache(:'VisitIsland');    
       windowEvent.invalidateCache(:'Battle');
     }
@@ -315,11 +315,11 @@
               // normal turn: request action from the act function
               // given by the caller
               @:act = if (group2party[ent2group[ent]]) onAllyTurn_ else onEnemyTurn_;
-              if (onTurn_) onTurn_(battle:this, entity:ent, landmark:landmark_);
+              if (onTurn_) onTurn_(battle:this, entity:ent, field:field_);
               act(
                 battle:this,
                 user:ent,
-                landmark:landmark_
+                field:field_
               );
             }        
           },
@@ -599,7 +599,7 @@
       
         allies => Object,
         enemies => Object,
-        landmark => Object,
+        field => Object,
         
         onTurn,
         onAct,
@@ -675,13 +675,13 @@
         }
         endMessageCapture(:'Battle start!');
 
-        @:onAllyTurn = ::(battle, user, landmark, allies, enemies) {
+        @:onAllyTurn = ::(battle, user, field, allies, enemies) {
           if (party.leader == user)
             battlemenu(
               party:party_,
               battle,
               user,
-              landmark,
+              field,
               allies,
               enemies 
             )
@@ -691,7 +691,7 @@
         }
         
         
-        @:onEnemyTurn = ::(battle, user, landmark) {            
+        @:onEnemyTurn = ::(battle, user, field) {            
           user.battleAI.takeTurn(battle);
         }
 
@@ -711,7 +711,7 @@
         }
         onAllyTurn_ = onAllyTurn;
         onEnemyTurn_ = onEnemyTurn;
-        landmark_ = landmark;
+        field_ = field;
         
         
         
@@ -869,7 +869,7 @@
                 battleLoot(
                   rngLoot : loot,
                   defeated:getEnemiesDefeated(ent:party.members[0]),
-                  landmark, 
+                  field, 
                   party, 
                   finishEnd
                 );              
@@ -985,8 +985,8 @@
         get ::<- active
       },
       
-      landmark : {
-        get ::<- landmark_
+      field : {
+        get ::<- field_
       },
       
       banished : {

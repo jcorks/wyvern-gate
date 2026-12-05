@@ -33,7 +33,7 @@
     dataList : empty,
     title : '',
     legendEntriesCompressed : empty, // retired.
-
+    progressive : false,
     pointer : empty,
     offsetX : 0,
     offsetY : 0,
@@ -95,164 +95,156 @@
 
 
 
-@:CHUNK_SIZE = 20
-
-@:ChunkState = LoadableClass.create(
-  name: 'Wyvern.Map.ChunkState',
-  statics : {
-    compressScenery ::(scenery) {
-      @:sceneryCompressed = [];
-      @sceneryLast = -1;
-      @sceneryCount = 0;
-
-      @:settingsCompressed = [];
-      @settingsLast = -1;
-      @settingsCount = 0;
-
-      foreach(scenery) ::(index, value) {
-        @:valueSettings = value & SETTINGS_MASK;
-        @:valueScenery = value & ~SETTINGS_MASK;
-        
-        if (sceneryLast != valueScenery) ::<= {
-          if (sceneryCount > 0) ::<= {
-            sceneryCompressed->push(value:sceneryLast);
-            sceneryCompressed->push(value:sceneryCount);
-          }
-          
-          sceneryLast = valueScenery;
-          sceneryCount = 0;
-        }
-        sceneryCount += 1;
+@:CHUNK_SIZE = 10
+@CHUNK_ACTIVE_COUNT = 80;
 
 
-        if (settingsLast != valueSettings) ::<= {
-          if (settingsCount > 0) ::<= {
-            settingsCompressed->push(value:settingsLast);
-            settingsCompressed->push(value:settingsCount);
-          }
-          
-          settingsLast = valueSettings;
-          settingsCount = 0;
-        }
-        settingsCount += 1;
-
-
+// Slim class-like item
+@:ChunkState = {
+  create ::(x, y, obscure) {
+    @:state = {};
+    state.x = x;
+    state.y = y;
+    state.data = {};
+    @:scenery = [];
+    if (obscure) {
+      for(0, CHUNK_SIZE*CHUNK_SIZE) ::(i) {
+        scenery[i] = IS_OBSCURED_MASK;
       }
-      if (sceneryCount > 0) ::<= {
-        sceneryCompressed->push(value:sceneryLast);
-        sceneryCompressed->push(value:sceneryCount);
-      }
-
-      if (settingsCount > 0) ::<= {
-        settingsCompressed->push(value:settingsLast);
-        settingsCompressed->push(value:settingsCount);
-      }
-
-      return [
-        scenery->size,
-        sceneryCompressed,
-        settingsCompressed
-      ]
-    },
-    
-    
-    decompressScenery ::(compressed) {
-      @:scenery = [];
-      
-      scenery[compressed[0]] = 0;
-      for(0, compressed[0]) ::(i) {
+    } else {
+      for(0, CHUNK_SIZE*CHUNK_SIZE) ::(i) {
         scenery[i] = 0;
-      }
-      @:sceneryCompressed = compressed[1];
-      @:settingsCompressed = compressed[2];
-
-      @sceneryIndex = 0;
-      @settingsIndex = 0;
-      
-      @sceneryLast;
-      @sceneryCount;
-
-      @settingsLast;
-      @settingsCount;
-
-      for(0, settingsCompressed->size) ::(index) {
-        if (settingsLast == empty) ::<= {
-          settingsLast = settingsCompressed[index];
-        } else {
-          settingsCount = settingsCompressed[index];
-          for(0, settingsCount) ::(i) {
-            scenery[settingsIndex] |= settingsLast;
-            settingsIndex += 1;
-          }
-          settingsLast = empty;
-        }
-      }
-
-
-      for(0, sceneryCompressed->size) ::(index) {
-        if (sceneryLast == empty) ::<= {
-          sceneryLast = sceneryCompressed[index];
-        } else {
-          sceneryCount = sceneryCompressed[index];
-          for(0, sceneryCount) ::(i) {
-            scenery[sceneryIndex] |= sceneryLast;
-            sceneryIndex += 1;
-          }
-          sceneryLast = empty;
-        }
       }      
-      return scenery;
     }
+    
+    state.scenery = scenery;
+    return state;
   },
-  items : {
-    data : empty,
-    scenery : empty,
-    x : 0,
-    y : 0
+
+
+  save ::(state) {
+    @:out = {...state};
+    out.scenery = ChunkState.compressScenery(:state.scenery);
+    return out;
   },
   
-  define ::(state, this) {
-    this.interface = {
-      defaultLoad ::(x, y, obscure) {
-        state.x = x;
-        state.y = y;
-        state.data = {};
-        @:scenery = [];
-        if (obscure) {
-          for(0, CHUNK_SIZE*CHUNK_SIZE) ::(i) {
-            scenery[i] = IS_OBSCURED_MASK;
-          }
-        } else {
-          for(0, CHUNK_SIZE*CHUNK_SIZE) ::(i) {
-            scenery[i] = 0;
-          }      
+  load ::(serialized) {
+    @:state = {};
+    state.x = serialized.x;
+    state.y = serialized.y;
+    state.data = serialized.data;
+    state.scenery = ChunkState.decompressScenery(:serialized.scenery);
+    return state;
+  },
+
+
+
+  compressScenery ::(scenery) {
+    @:sceneryCompressed = [];
+    @sceneryLast = -1;
+    @sceneryCount = 0;
+
+    @:settingsCompressed = [];
+    @settingsLast = -1;
+    @settingsCount = 0;
+
+    foreach(scenery) ::(index, value) {
+      @:valueSettings = value & SETTINGS_MASK;
+      @:valueScenery = value & ~SETTINGS_MASK;
+      
+      if (sceneryLast != valueScenery) ::<= {
+        if (sceneryCount > 0) ::<= {
+          sceneryCompressed->push(value:sceneryLast);
+          sceneryCompressed->push(value:sceneryCount);
         }
         
-        state.scenery = scenery;
-      },
-      
-      save ::() {
-        @:old = state.scenery;
-        state.scenery = ChunkState.compressScenery(:state.scenery);
-        @:saved = state.save();
-        state.scenery = old;
-        return saved
-      },
-      
-      load ::(serialized) {
-        state.x = serialized.x;
-        state.y = serialized.y;
-        state.data = serialized.data;
-        state.scenery = ChunkState.decompressScenery(:serialized.scenery);
-      },
-      
-      x : {get ::<- state.x},
-      y : {get ::<- state.y},
-      data : {get ::<- state.data},
-      scenery : {get ::<- state.scenery},
+        sceneryLast = valueScenery;
+        sceneryCount = 0;
+      }
+      sceneryCount += 1;
+
+
+      if (settingsLast != valueSettings) ::<= {
+        if (settingsCount > 0) ::<= {
+          settingsCompressed->push(value:settingsLast);
+          settingsCompressed->push(value:settingsCount);
+        }
+        
+        settingsLast = valueSettings;
+        settingsCount = 0;
+      }
+      settingsCount += 1;
+
+
     }
+    if (sceneryCount > 0) ::<= {
+      sceneryCompressed->push(value:sceneryLast);
+      sceneryCompressed->push(value:sceneryCount);
+    }
+
+    if (settingsCount > 0) ::<= {
+      settingsCompressed->push(value:settingsLast);
+      settingsCompressed->push(value:settingsCount);
+    }
+
+    return [
+      scenery->size,
+      sceneryCompressed,
+      settingsCompressed
+    ]
+  },
+  
+  
+  decompressScenery ::(compressed) {
+    @:scenery = [];
+    
+    scenery[compressed[0]] = 0;
+    for(0, compressed[0]) ::(i) {
+      scenery[i] = 0;
+    }
+    @:sceneryCompressed = compressed[1];
+    @:settingsCompressed = compressed[2];
+
+    @sceneryIndex = 0;
+    @settingsIndex = 0;
+    
+    @sceneryLast;
+    @sceneryCount;
+
+    @settingsLast;
+    @settingsCount;
+
+    for(0, settingsCompressed->size) ::(index) {
+      if (settingsLast == empty) ::<= {
+        settingsLast = settingsCompressed[index];
+      } else {
+        settingsCount = settingsCompressed[index];
+        for(0, settingsCount) ::(i) {
+          scenery[settingsIndex] |= settingsLast;
+          settingsIndex += 1;
+        }
+        settingsLast = empty;
+      }
+    }
+
+
+    for(0, sceneryCompressed->size) ::(index) {
+      if (sceneryLast == empty) ::<= {
+        sceneryLast = sceneryCompressed[index];
+      } else {
+        sceneryCount = sceneryCompressed[index];
+        for(0, sceneryCount) ::(i) {
+          scenery[sceneryIndex] |= sceneryLast;
+          sceneryIndex += 1;
+        }
+        sceneryLast = empty;
+      }
+    }      
+    return scenery;
   }
-);
+}
+
+
 
 @:ChunkManager = LoadableClass.create(
   name : 'Wyvern.Map.ChunkManager',
@@ -264,15 +256,16 @@
     // When out of range, the chunk entry becomes a 
     // saved string
     chunks : empty,
-    chunksAwake : empty,
     obscure : false
 
   },
   
   define ::(this, state) {
     @island;
+    @chunksAwakeID = []
+    @chunksAwakeList = []
     @:events = EventSystem.new();
-    @CHUNK_ACTIVE_COUNT = 32;
+
 
 
     events.events = {
@@ -287,8 +280,10 @@
     
 
     
-    @:putChunkToSleep::(id) {
-      state.chunksAwake->remove(:id);
+    @:putChunkToSleep::() {
+      @:id = chunksAwakeList[0];
+      chunksAwakeList->remove(:0);
+      chunksAwakeID->remove(:id);
       events.emit(
         event: 'onSleepChunk',
         detail : {
@@ -298,20 +293,21 @@
           y : state.chunks[id].y
         }
       );
-      state.chunks[id] = JSON.encode(object:state.chunks[id].save());
+      state.chunks[id] = JSON.encode(object:ChunkState.save(:state.chunks[id]));
 
     }
     
     @:wakeUpChunk ::(x, y) {
+      if (chunksAwakeID->keycount > CHUNK_ACTIVE_COUNT)
+        putChunkToSleep();
 
-      @:BiomeCell = import(module:'base/map/biomecell.mt');
       @:id = posToId(x, y);
       @:str = state.chunks[id]
       //state.chunks[id] = BiomeCell.new(parent:this);
-      @:chunk = ChunkState.new(x:0, y:0);
+      @:chunk = ChunkState.load(:JSON.decode(:str));
       state.chunks[id] = chunk;
-      chunk.load(:JSON.decode(:str));
-      state.chunksAwake[id] = true;
+      chunksAwakeID[id] = true;
+      chunksAwakeList->push(:id);
       events.emit(
         event: 'onWakeChunk',
         detail : {
@@ -323,24 +319,15 @@
       );
       return chunk;
     }
-    
     @:createChunk ::(x, y) {
-      // TODO: this sucks
-      ::? { 
-        forever ::{
-          when (state.chunksAwake->keycount < CHUNK_ACTIVE_COUNT) send();
-          putChunkToSleep(:random.pickArrayItem(:state.chunksAwake->keys));
-        }
-      }
-
-      @:BiomeCell = import(:'base/map/biomecell.mt');
-      //@:cell = BiomeCell.new(base:island.getBiomeCellType(x, y), parent:this);
-      //cell.activate(x, y);
+      if (chunksAwakeID->keycount > CHUNK_ACTIVE_COUNT)
+        putChunkToSleep();
       @:id = posToId(x, y);
-      @:chunk = ChunkState.new(x, y, obscure:state.obscure);
+      @:chunk = ChunkState.create(x, y, obscure:state.obscure);
       
       state.chunks[id] = chunk;
-      state.chunksAwake[id] = true;
+      chunksAwakeID[id] = true;
+      chunksAwakeList->push(:id);
 
       
       events.emit(
@@ -379,7 +366,6 @@
       
       defaultLoad::() {
         state.chunks = {};
-        state.chunksAwake = {};
       },
       
       getChunkSceneryForPosition::(x, y) {
@@ -416,6 +402,43 @@
       },
 
       
+      loadScreenForProgressive::(x, y) {
+        @:lenX = (canvas.width / CHUNK_SIZE)->ceil+1;
+        @:lenY = (canvas.height / CHUNK_SIZE)->ceil;
+        
+        @:middleX = posToChunk(:x);
+        @:middleY = posToChunk(:y);
+
+        if (CHUNK_ACTIVE_COUNT < (lenX + 2) * (lenY + 2))
+          CHUNK_ACTIVE_COUNT = (lenX + 2) * (lenY + 2);
+
+        @:HALO_SIZE = 1;
+
+
+        @active = {};
+        @:startY = middleY-(lenY/2)->floor;
+        @:endY = middleY+(lenY/2)->floor;
+        @:startX = middleX-(lenX/2)->floor;
+        @:endX = middleX+(lenX/2)->floor;
+        
+        ::? {
+          @left = 2;
+          for(startY - HALO_SIZE, endY+1+HALO_SIZE) ::(y) {
+            for(startX - HALO_SIZE, endX+1+HALO_SIZE) ::(x) {
+              @:id = posToId(x, y)
+              when (state.chunks[posToId(x, y)] == empty) ::<={
+                when(left == 0) empty;
+                left -= 1
+                active[id] = loadChunk(x, y).scenery;
+
+              }
+              active[id] = loadChunk(x, y).scenery;
+            }
+          }
+        }
+        return active;
+      },
+
       loadScreenFor::(x, y) {
         @:lenX = (canvas.width / CHUNK_SIZE)->ceil+1;
         @:lenY = (canvas.height / CHUNK_SIZE)->ceil;
@@ -426,17 +449,28 @@
         if (CHUNK_ACTIVE_COUNT < (lenX + 2) * (lenY + 2))
           CHUNK_ACTIVE_COUNT = (lenX + 2) * (lenY + 2);
 
+
+
         @active = {};
-        for(middleY-(lenX/2)->floor-1, middleY+(lenX/2)->floor+2) ::(y) {
-          for(middleX-(lenY/2)->floor-1, middleX+(lenY/2)->floor+2) ::(x) {
-            @:id = posToId(x, y)
-            active[id] = loadChunk(x, y).scenery;
-            
+        @:startY = middleY-(lenY/2)->floor;
+        @:endY = middleY+(lenY/2)->floor;
+        @:startX = middleX-(lenX/2)->floor;
+        @:endX = middleX+(lenX/2)->floor;
+        
+        ::? {
+          for(startY-1, endY+1) ::(y) {
+            for(startX-1, endX+1) ::(x) {
+              @:id = posToId(x, y)
+              active[id] = loadChunk(x, y).scenery;
+            }
           }
         }
-        
         return active;
       }
+
+
+
+
     }
   }
 );
@@ -530,6 +564,7 @@ Map =  LoadableClass.create(
   name: 'Wyvern.Map',
 
   statics : {
+    CHUNK_SIZE : {get::<-CHUNK_SIZE},
     Area : {
       get::<-Area
     },
@@ -569,6 +604,7 @@ Map =  LoadableClass.create(
     @offsetX = 0;
     @offsetY = 0;
     @drawLegend = false;
+    @progressive = false;
     @paged = false;
     @undefinedCharacter = '`';
     @wallCharacter = '';//'▓';
@@ -994,13 +1030,24 @@ Map =  LoadableClass.create(
       
 
 
-      @:chunks = chunkManager.loadScreenFor(x:pointer.x, y:pointer.y);
+      @:chunks = if (progressive)
+        chunkManager.loadScreenForProgressive(x:pointer.x, y:pointer.y)
+      else
+        chunkManager.loadScreenFor(x:pointer.x, y:pointer.y);
+
+      @last;
       for(itemYmin, itemYmax)::(itemY) {
         for(itemXmin, itemXmax)::(itemX) {
           
           
           @:id = posToId(x:(itemX / CHUNK_SIZE)->floor, y:(itemY / CHUNK_SIZE)->floor);
-          @:scenery = chunks[id][(itemX->abs % CHUNK_SIZE) + (itemY->abs % CHUNK_SIZE)*CHUNK_SIZE];
+
+          // Looks cool and retro when it bugs out :)
+          @:chunk = if (chunks[id] == empty) last else chunks[id];
+          last = chunk;
+          when (chunk == empty) empty;
+          
+          @:scenery = chunk[(itemX->abs % CHUNK_SIZE) + (itemY->abs % CHUNK_SIZE)*CHUNK_SIZE];
           
           //@:scenery = chunkManager.getChunkSceneryForPosition(x:itemX, y:itemY);
           when(scenery != empty && scenery & IS_OBSCURED_MASK) empty
@@ -1245,8 +1292,8 @@ Map =  LoadableClass.create(
             @:vwall = wall[inst];
             
             chunkManager.setChunkSceneryForPosition(
-              x:dataX, 
-              y:dataY, 
+              x:x + dataX, 
+              y:y + dataY, 
               value: (1+val) | ((if (vwall == true) IS_WALLED_MASK else 0)  & SETTINGS_MASK)
             );
           }
@@ -1440,6 +1487,10 @@ Map =  LoadableClass.create(
       
       itemsAt::(x, y) {
         return itemIndex[posToId(x, y)];
+      },
+      
+      chunkEvents : {
+        get ::<- chunkManager.events
       },
       
       obscure : {
@@ -1910,6 +1961,14 @@ Map =  LoadableClass.create(
         get ::<- isDark
       },
       
+      // Whether loading of chunks is "progressive" or not. 
+      // Progressive mode will try to balance additional chunk creation under the assumption 
+      // that movements are adjacent.
+      progressive : {
+        set ::(value) <- progressive = value,
+        get ::<- progressive
+      },
+      
       /*
         Custom saving loading to save on data and reduce repeats 
         while keeping the actual usage of the data optimized for 
@@ -1978,6 +2037,7 @@ Map =  LoadableClass.create(
           offsetY : offsetY,
           drawLegend : drawLegend,
           paged : paged,
+          progressive : progressive,
           undefinedCharacter : undefinedCharacter,
           wallCharacter : wallCharacter,
           //@scenery = MemoryBuffer.new();
@@ -2018,6 +2078,7 @@ Map =  LoadableClass.create(
         offsetY = v.offsetY;
         drawLegend = v.drawLegend;
         paged = v.paged;
+        progressive = v.progressive;
         undefinedCharacter = v.undefinedCharacter;
         wallCharacter = v.wallCharacter;
         sceneryValues = v.sceneryValues;

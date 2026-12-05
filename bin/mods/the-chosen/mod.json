@@ -10,7 +10,7 @@
     "database_interaction.mt",
     "database_island.mt",
     "database_item.mt",
-    "database_landmark.mt",
+    "database_field.mt",
     "database_location.mt",
     "database_profession.mt",
     "database_scene.mt",

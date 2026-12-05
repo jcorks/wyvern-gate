@@ -106,7 +106,7 @@ return [
         );
 
         if (location != empty) ::<= {
-          location.landmark.peaceful = false;
+          location.field.peaceful = false;
           windowEvent.queueMessage(text:'The people here are now aware of your aggression.');
         }
         
@@ -114,7 +114,7 @@ return [
           party,              
           allies: [whom],
           enemies: [this],
-          landmark: {},
+          field: {},
           onEnd::(result) {
             when(world.battle.partyWon()) empty;
               

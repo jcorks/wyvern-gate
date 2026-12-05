@@ -74,12 +74,12 @@
         // Each member is an InteractionMenuEntry. Each function is passed a Location
         interactionsLocation : Object,
 
-        // provides the options one has when interacting with a landmark.
-        // Each member is an InteractionMenuEntry.  Each function is passed a Landmark
-        interactionsLandmark : Object,
+        // provides the options one has when interacting with a field.
+        // Each member is an InteractionMenuEntry.  Each function is passed a Field
+        interactionsField : Object,
                 
-        // provides the options available when exploring an island or landmark.
-        // Each member is an InteractionMenuEntry. Each function is passed the current island and landmark if applicable.
+        // provides the options available when exploring an island or field.
+        // Each member is an InteractionMenuEntry. Each function is passed the current island and field if applicable.
         interactionsWalk: Object, 
   
         // provides the options available when commanding the party in battle.
@@ -91,7 +91,7 @@
         interactionsBattle : Object,
         
         // Provides the options available when opening the options menu.
-        // Each member is an InteractionMenuEntry. Each function is passed the current island and landmark if applicable.
+        // Each member is an InteractionMenuEntry. Each function is passed the current island and field if applicable.
         interactionsOptions : Object,
         
         

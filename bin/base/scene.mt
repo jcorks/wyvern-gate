@@ -37,16 +37,16 @@ Scene.newEntry(
   data : {
     id: 'base:scene_guards0',
     script: [
-      ::(location, landmark, doNext) {
+      ::(location, field, doNext) {
         @:world = import(module:'base/world.mt');
         @chance = random.number(); 
-        @:island = landmark.island;   
+        @:island = field.island;   
         @:party = world.party;
         
         @:Entity = import(module:'base/entity.mt');
-        @:Landmark = import(module:'base/map/landmark.mt');
+        @:Field = import(module:'base/map/field.mt');
 
-        @enemies = if (landmark == empty) ::<= {
+        @enemies = if (field == empty) ::<= {
           @:out = [
             island.newAggressor(),
             island.newAggressor(),
@@ -54,7 +54,7 @@ Scene.newEntry(
           ];
           foreach(out) ::(i, e) <- e.anonymize();
           return out;
-        } else (if (landmark.base.hasTraits(:Landmark.TRAIT.GUARDED)) ::<= {
+        } else (if (field.base.hasTraits(:Field.TRAIT.GUARDED)) ::<= {
             
             // not only do these places have guards, but the guards are 
             // equipped with standard gear.
@@ -116,7 +116,7 @@ Scene.newEntry(
           
           allies: party.members,
           enemies,
-          landmark: landmark,
+          field: field,
           loot : true,
           onEnd::(result){
           
@@ -147,7 +147,7 @@ Scene.newEntry(
   inherits:[Database],
   define::(this) {
     this.interface = {
-      start::(id, onDone => Function, location, landmark) {
+      start::(id, onDone => Function, location, field) {
         @:scene = this.find(id);
         if (scene == empty)
           error(detail:'No such scene ' + id);
@@ -160,7 +160,7 @@ Scene.newEntry(
           left->remove(key:0);
           match(action->type) {
             (Function):
-              action(location, landmark, doNext),
+              action(location, field, doNext),
             
             (Object): ::<= {
               if (action[2]) ::<= {

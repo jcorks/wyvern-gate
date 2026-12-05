@@ -33,11 +33,11 @@
   ONE_PER_LANDMARK : 2,
 
   // Whether this location can be symbolically considered an 
-  // an entrance to a different landmark. Mostly used for dungeons.
+  // an entrance to a different field. Mostly used for dungeons.
   ENTRANCE_HINT : 4,
 
   // Whether this location can be symbolically considered an 
-  // exit out of a landmark. Mostly used for dungeons.
+  // exit out of a field. Mostly used for dungeons.
   EXIT_HINT : 8,
   
   // Whether the location should be interractable outside of 
@@ -49,7 +49,7 @@
 @:reset ::{
 
 @:random = import(module:'core/random.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Item = import(module:'base/item.mt');
 @:Inventory = import(module:'base/item/inventory.mt');
 @:Scene = import(module:'base/scene.mt');
@@ -128,9 +128,9 @@ Location.database.newEntry(data:{
   traits : 0,
   events : {
     onCreate::(location) {
-      if (location.landmark.data.decorationCh == empty)
-        location.landmark.data.decorationCh = ' '->setCharCodeAt(index:0, value:random.integer(from:33, to:126)); 
-      location.symbol = location.landmark.data.decorationCh
+      if (location.field.data.decorationCh == empty)
+        location.field.data.decorationCh = ' '->setCharCodeAt(index:0, value:random.integer(from:33, to:126)); 
+      location.symbol = location.field.data.decorationCh
     }
   }
 })
@@ -204,13 +204,13 @@ Location.database.newEntry(data:{
 
         windowEvent.queueTransition(
           kind:windowEvent.TRANSITION.FADE_TO_BLACK, 
-          renderableStart : location.landmark.map,
-          renderableMiddle: location.landmark.island.map
+          renderableStart : location.field.map,
+          renderableMiddle: location.field.island.map
         );
       }
     
       when (location.peaceful == false && 
-        (location.landmark.base.id == 'base:town' || location.landmark.base.id == 'base:city')) ::<= {
+        (location.field.base.id == 'base:town' || location.field.base.id == 'base:city')) ::<= {
         windowEvent.queueMessage(
           speaker: '???',
           text: "There they are!!"
@@ -220,11 +220,11 @@ Location.database.newEntry(data:{
           party,              
           allies: party.members,
           enemies: [
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),            
+            location.field.island.newInhabitant(professionHint:'base:guard'),
+            location.field.island.newInhabitant(professionHint:'base:guard'),
+            location.field.island.newInhabitant(professionHint:'base:guard'),            
           ]->map(to:::(value){ value.anonymize(); return value;}),
-          landmark: {},
+          field: {},
           onEnd::(result) {
             match(result) {
               (Battle.RESULTS.ALLIES_WIN,
@@ -273,13 +273,13 @@ Location.database.newEntry(data:{
       @:Battle = import(module:'base/battle.mt');
 
       @:go ::{
-        location.landmark.island.travel(
-          startAnimationRenderable: location.landmark.map
+        location.field.island.travel(
+          startAnimationRenderable: location.field.map
         );
       }
     
       when (location.peaceful == false && 
-        (location.landmark.base.id == 'base:town' || location.landmark.base.id == 'base:city')) ::<= {
+        (location.field.base.id == 'base:town' || location.field.base.id == 'base:city')) ::<= {
         windowEvent.queueMessage(
           speaker: '???',
           text: "There they are!!"
@@ -289,11 +289,11 @@ Location.database.newEntry(data:{
           party,              
           allies: party.members,
           enemies: [
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),            
+            location.field.island.newInhabitant(professionHint:'base:guard'),
+            location.field.island.newInhabitant(professionHint:'base:guard'),
+            location.field.island.newInhabitant(professionHint:'base:guard'),            
           ]->map(to:::(value){ value.anonymize(); return value;}),
-          landmark: {},
+          field: {},
           onEnd::(result) {
             match(result) {
               (Battle.RESULTS.ALLIES_WIN,
@@ -350,13 +350,13 @@ Location.database.newEntry(data:{
 
         windowEvent.queueTransition(
           kind:windowEvent.TRANSITION.FADE_TO_BLACK, 
-          renderableStart : location.landmark.map,
-          renderableMiddle: location.landmark.island.map
+          renderableStart : location.field.map,
+          renderableMiddle: location.field.island.map
         );
       }
     
       when (location.peaceful == false && 
-        (location.landmark.base.id == 'base:town' || location.landmark.base.id == 'base:city')) ::<= {
+        (location.field.base.id == 'base:town' || location.field.base.id == 'base:city')) ::<= {
         windowEvent.queueMessage(
           speaker: '???',
           text: "There they are!!"
@@ -366,11 +366,11 @@ Location.database.newEntry(data:{
           party,              
           allies: party.members,
           enemies: [
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),
-            location.landmark.island.newInhabitant(professionHint:'base:guard'),            
+            location.field.island.newInhabitant(professionHint:'base:guard'),
+            location.field.island.newInhabitant(professionHint:'base:guard'),
+            location.field.island.newInhabitant(professionHint:'base:guard'),            
           ]->map(to:::(value){ value.anonymize(); return value;}),
-          landmark: {},
+          field: {},
           onEnd::(result) {
             match(result) {
               (Battle.RESULTS.ALLIES_WIN,
@@ -417,7 +417,7 @@ Location.database.newEntry(data:{
   
   events : {
     onFirstInteract ::(location){
-      location.ownedBy = location.landmark.island.newInhabitant();
+      location.ownedBy = location.field.island.newInhabitant();
       @:Profession = import(module:'base/entity/profession.mt');
       location.ownedBy.profession = Profession.find(id:'base:farmer');  
       @:story = import(module:'base/story.mt');
@@ -427,7 +427,7 @@ Location.database.newEntry(data:{
         location.inventory.add(item:
           Item.new(
             base:Item.database.getRandomFiltered(filter::(value) <- value.hasNoTrait(:Item.TRAIT.UNIQUE)
-                    && value.tier <= location.landmark.island.tier
+                    && value.tier <= location.field.island.tier
         
             ),
             rngEnchantHint:true
@@ -462,7 +462,7 @@ Location.database.newEntry(data:{
   
   events : {
     onCreate ::(location) {
-      location.ownedBy = location.landmark.island.newInhabitant(
+      location.ownedBy = location.field.island.newInhabitant(
         professionHint: location.data.professionHint
       );
 
@@ -471,7 +471,7 @@ Location.database.newEntry(data:{
         location.inventory.add(
           item:Item.new(
             base:Item.database.getRandomFiltered(filter::(value) <- value.hasNoTrait(:Item.TRAIT.UNIQUE)
-                    && value.tier <= location.landmark.island.tier
+                    && value.tier <= location.field.island.tier
         
             ),
             rngEnchantHint:true
@@ -555,7 +555,7 @@ Location.database.newEntry(data:{
   
   traits : 0,
   events : {
-    onLandmarkStep ::(location, entities) {
+    onFieldStep ::(location, entities) {
       if (location.data.emitter == empty)
         location.data.emitter = import(:'core/graphics/particle.mt').new(
           directionMin : -110,
@@ -577,12 +577,12 @@ Location.database.newEntry(data:{
           lifeMin : 1    
         )
         
-      @:pos = location.landmark.map.mapCoordinatesToScreen(x:location.x, y:location.y);
+      @:pos = location.field.map.mapCoordinatesToScreen(x:location.x, y:location.y);
       location.data.emitter.move(x:pos.x, y:pos.y);
       location.data.emitter.start(emitCount:1);
     },
     
-    onLandmarkLeave ::(location){
+    onFieldLeave ::(location){
       if (location.data.emitter)
         location.data.emitter.stop();
     },
@@ -647,7 +647,7 @@ Location.database.newEntry(data:{
       base:Item.database.getRandomFiltered(
         filter:::(value) <- value.hasNoTrait(:Item.TRAIT.UNIQUE) /*&&
                   location.ownedBy.level >= value.levelMinimum
-                  && value.tier <= location.landmark.island.tier*/ 
+                  && value.tier <= location.field.island.tier*/ 
                   // specials are wild.
       ),
       forceNeedsAppraisal : false,
@@ -764,7 +764,7 @@ Location.database.newEntry(data:{
           base:Item.database.getRandomFiltered(
             filter:::(value) <- value.hasNoTrait(:Item.TRAIT.UNIQUE) &&
                       location.ownedBy.level >= value.levelMinimum
-                      && value.tier <= location.landmark.island.tier
+                      && value.tier <= location.field.island.tier
           ),
           forceNeedsAppraisal : false,
           rngEnchantHint:true
@@ -806,7 +806,7 @@ Location.database.newEntry(data:{
     events : {
       onCreate ::(location) {
         @:Profession = import(module:'base/entity/profession.mt');
-        location.ownedBy = location.landmark.island.newInhabitant();      
+        location.ownedBy = location.field.island.newInhabitant();      
         location.ownedBy.profession = Profession.find(id:'base:trader');
         location.name = 'Shop';
         location.inventory.maxItems = 100;
@@ -907,7 +907,7 @@ Location.database.newEntry(data:{
     events : {
       onFirstInteract ::(location) {
         @:Profession = import(module:'base/entity/profession.mt');
-        location.ownedBy = location.landmark.island.newInhabitant();      
+        location.ownedBy = location.field.island.newInhabitant();      
         location.ownedBy.profession = Profession.find(id:'base:trader');
         location.name = 'Auction House';
         location.inventory.maxItems = 1;
@@ -957,7 +957,7 @@ Location.database.newEntry(data:{
   events : {
     onFirstInteract ::(location) {
       @:Profession = import(module:'base/entity/profession.mt');
-      location.ownedBy = location.landmark.island.newInhabitant();      
+      location.ownedBy = location.field.island.newInhabitant();      
       location.ownedBy.profession = Profession.find(id:'base:arcanist');
       location.name = 'Arts Tecker';
       location.inventory.maxItems = 50;
@@ -1015,7 +1015,7 @@ Location.database.newEntry(data:{
   traits : 0,
   events : {
     onFirstInteract ::(location) {
-      location.ownedBy = location.landmark.island.newInhabitant();
+      location.ownedBy = location.field.island.newInhabitant();
     
     
       @:ItemEnchant = import(module:'base/item/enchant.mt');
@@ -1094,7 +1094,7 @@ Location.database.newEntry(data:{
   events : {
     onFirstInteract ::(location) {
       @:Profession = import(module:'base/entity/profession.mt');
-      location.ownedBy = location.landmark.island.newInhabitant();      
+      location.ownedBy = location.field.island.newInhabitant();      
       location.ownedBy.profession = Profession.find(id:'base:blacksmith');
       location.name = 'Blacksmith';
       @:story = import(module:'base/story.mt');
@@ -1168,7 +1168,7 @@ Location.database.newEntry(data:{
   
   events : {
     onFirstInteract ::(location) {
-      location.ownedBy = location.landmark.island.newInhabitant();      
+      location.ownedBy = location.field.island.newInhabitant();      
     }
   }
 })
@@ -1220,15 +1220,15 @@ Location.database.newEntry(data:{
 
   
   events : {
-    onLandmarkEnter ::(location) {
+    onFieldEnter ::(location) {
       @:world = import(module:'base/world.mt');
       when (location.data.lastTimeChecked == world.time && location.data.lastDayChecked == world.day) empty;
       
       // gather all seats (including selt);
       @:Map = import(module:'core/map.mt');        
-      @:map = location.landmark.map;
+      @:map = location.field.map;
       @:seats = random.scrambled(:
-        location.landmark.locations->filter(
+        location.field.locations->filter(
           ::(value) <- value.base.id == 'base:tavern-seat'
         )
       );
@@ -1263,7 +1263,7 @@ Location.database.newEntry(data:{
           traits : Map.TRAIT.HAS_HALO | Map.TRAIT.DISCOVERED,
           symbol : '*'
         );
-        seat.ownedBy = location.landmark.island.newInhabitant();
+        seat.ownedBy = location.field.island.newInhabitant();
         seat.ownedBy.adventurous = true;
         seat.data.lastTimeChecked = world.time
         seat.data.lastDayChecked = world.day
@@ -1316,7 +1316,7 @@ Location.database.newEntry(data:{
   
   events : {
     onFirstInteract ::(location) {
-      location.ownedBy = location.landmark.island.newInhabitant();      
+      location.ownedBy = location.field.island.newInhabitant();      
     }
   }
 })
@@ -1347,7 +1347,7 @@ Location.database.newEntry(data:{
   
   events : {
     onFirstInteract ::(location) {
-      location.ownedBy = location.landmark.island.newInhabitant();      
+      location.ownedBy = location.field.island.newInhabitant();      
     }
   }
 })
@@ -1383,7 +1383,7 @@ Location.database.newEntry(data:{
     },      
     onCreate ::(location) {
       @:Profession = import(:'base/entity/profession.mt');
-      location.ownedBy = location.landmark.island.newInhabitant();
+      location.ownedBy = location.field.island.newInhabitant();
       location.name = 'Profession school';
       location.data.professionSet = Profession.getRandomSet(count:3, filter::(value) <- value.learnable)->map(::(value) <- value.id);
     }
@@ -1529,7 +1529,7 @@ Location.database.newEntry(data:{
     onFirstInteract ::(location) {
       when(location.data.warpPoint != empty) empty;
       
-      @:possibilities = [...location.landmark.locations]->filter(by::(value) <-
+      @:possibilities = [...location.field.locations]->filter(by::(value) <-
         value.base.id == 'base:warp-point' &&
         value.data.warpPoint == empty &&
         value != location 
@@ -1669,7 +1669,7 @@ Location.database.newEntry(data:{
               filter:::(value) <- 
                 value.hasNoTrait(:Item.TRAIT.UNIQUE) &&
                 value.hasTraits(:Item.TRAIT.CAN_HAVE_ENCHANTMENTS) &&
-                value.tier <= location.landmark.island.tier
+                value.tier <= location.field.island.tier
             ),
             rngEnchantHint:true, 
             forceEnchant:true
@@ -1703,7 +1703,7 @@ Location.database.newEntry(data:{
   
   events : {    
     onCreate ::(location) {
-      location.landmark.map.enableWall(
+      location.field.map.enableWall(
         x : location.x,
         y : location.y
       );
@@ -1733,7 +1733,7 @@ Location.database.newEntry(data:{
   
   events : {    
     onCreate ::(location) {
-      location.landmark.map.enableWall(
+      location.field.map.enableWall(
         x : location.x,
         y : location.y
       );
@@ -1767,7 +1767,7 @@ Location.database.newEntry(data:{
   events : {    
     
     onCreate ::(location) {
-      location.landmark.map.enableWall(
+      location.field.map.enableWall(
         x : location.x,
         y : location.y
       );
@@ -1808,7 +1808,7 @@ Location.database.newEntry(data:{
             filter:::(value) <- 
               value.hasNoTrait(:Item.TRAIT.UNIQUE) &&
               value.hasTraits(:Item.TRAIT.CAN_HAVE_ENCHANTMENTS) &&
-              value.tier <= location.landmark.island.tier
+              value.tier <= location.field.island.tier
           ),
           rngEnchantHint:true, 
           forceEnchant:true
@@ -1932,7 +1932,7 @@ Location.database.newEntry(data:{
               filter:::(value) <- 
                 value.hasNoTrait(:Item.TRAIT.UNIQUE) &&
                 value.hasTraits(:Item.TRAIT.CAN_HAVE_ENCHANTMENTS) 
-                && value.tier <= location.landmark.island.tier + 1
+                && value.tier <= location.field.island.tier + 1
             ),
             rngEnchantHint:true, 
             forceEnchant:true
@@ -2611,8 +2611,8 @@ Location.database.newEntry(data:{
       world.battle.start(
         party:world.party,              
         allies: [...world.party.members],
-        enemies: [location.landmark.island.newHostileCreature(levelHint : location.landmark.island.level-1)],
-        landmark: {},
+        enemies: [location.field.island.newHostileCreature(levelHint : location.field.island.level-1)],
+        field: {},
         onEnd::(result) {
           location.data.alreadyWon = true;
           when(world.battle.partyWon()) empty;
@@ -2631,8 +2631,8 @@ Location.database.newEntry(data:{
   name: 'Wyvern.Location',
   items : {
     worldID : 0,
-    targetLandmark : empty, // where this location could take the party. Could be a different island in theory
-    targetLandmarkEntry : empty, // where in the landmark to take to. Should be an X-Y if populated, else its the locations responsibility to populate as needed.
+    targetField : empty, // where this location could take the party. Could be a different island in theory
+    targetFieldEntry : empty, // where in the field to take to. Should be an X-Y if populated, else its the locations responsibility to populate as needed.
     base : empty,
     occupants : empty, // entities. non-owners can shift
     ownedBy : empty,// entity
@@ -2722,46 +2722,46 @@ Location.database.newEntry(data:{
       
       // called when a party was in interactable range and 
       // is not any longer. This includes if the party entered  
-      // and and left the landmark entirely.
+      // and and left the field entirely.
       'onPartyLeave',
       
       // If the location is present when the party enters the 
-      // landmark, this callback is emitted
-      'onLandmarkEnter',
+      // field, this callback is emitted
+      'onFieldEnter',
       
-      // If the location is present when the party leaves the landmark,
+      // If the location is present when the party leaves the field,
       // this event is emitted.
-      'onLandmarkLeave',
+      'onFieldLeave',
       
-      // When the party takes a step in the landmark at all.
-      'onLandmarkStep',
+      // When the party takes a step in the field at all.
+      'onFieldStep',
     ]
   ),
   
   define:::(this, state) {
     @:random = import(module:'core/random.mt');
-    @:Landmark = import(module:'base/map/landmark.mt');
+    @:Field = import(module:'base/map/field.mt');
     @:Item = import(module:'base/item.mt');
     @:Inventory = import(module:'base/item/inventory.mt');
     @:Scene = import(module:'base/scene.mt');
     @:windowEvent = import(module:'core/windowevent.mt');
 
-    @landmark_;
+    @field_;
     @world = import(module:'base/world.mt');  
     @partyEntered = false;
         
     
     this.interface = {
-      initialize ::(landmark, parent) {
-        landmark = if (landmark) landmark else parent.parent; // parents of locations are always maps
+      initialize ::(field, parent) {
+        field = if (field) field else parent.parent; // parents of locations are always maps
 
-        if (landmark == empty)
-          landmark = import(:'base/world.mt').landmark;
+        if (field == empty)
+          field = import(:'base/world.mt').field;
 
-        if (landmark == empty)
-          error(:'A location MUST be initialized with a landmark or parent.');
+        if (field == empty)
+          error(:'A location MUST be initialized with a field or parent.');
 
-        landmark_ = landmark;   
+        field_ = field;   
       },
       defaultLoad ::(base, x, y, ownedByHint, data) {
         state.worldID = world.getNextID();
@@ -2786,8 +2786,8 @@ Location.database.newEntry(data:{
         state.base = base;
         state.x = if (x) x else 0;
         state.y = if (x) y else 0;
-        //state.x = if (xHint == empty) (random.number() * landmark_.width ) else xHint;  
-        //state.y = if (yHint == empty) (random.number() * landmark_.height) else yHint;
+        //state.x = if (xHint == empty) (random.number() * field_.width ) else xHint;  
+        //state.y = if (yHint == empty) (random.number() * field_.height) else yHint;
         if (ownedByHint != empty)
           this.ownedBy = ownedByHint;
              
@@ -2800,6 +2800,7 @@ Location.database.newEntry(data:{
       afterLoad ::{
         if (this.ownedBy)
           this.ownedBy.owns = this;
+        world.island.registerLocation(:this);
       },
 
       worldID : {
@@ -2810,14 +2811,14 @@ Location.database.newEntry(data:{
         set ::(value => String) <- state.overrideInteractID = value
       },
       
-      targetLandmark : {
-        get ::<- state.targetLandmark,
-        set ::(value) <- state.targetLandmark = value
+      targetField : {
+        get ::<- state.targetField,
+        set ::(value) <- state.targetField = value
       },
 
-      targetLandmarkEntry : {
-        get ::<- state.targetLandmarkEntry,
-        set ::(value) <- state.targetLandmarkEntry = value
+      targetFieldEntry : {
+        get ::<- state.targetFieldEntry,
+        set ::(value) <- state.targetFieldEntry = value
       },
       
       symbol : {
@@ -2905,10 +2906,10 @@ Location.database.newEntry(data:{
           when (state.portal != empty) state.portal
           when (state.data.linkedPortalID == empty) empty;
 
-          if (state.data.linkedPortalLandmarkID == empty)
-            error(:'Portal locations that have a linkedPortalID are also required to have a linkedPortalLandmarkID in their data, as this is the database id of the landmark to create with the portal.');
+          if (state.data.linkedPortalFieldID == empty)
+            error(:'Portal locations that have a linkedPortalID are also required to have a linkedPortalFieldID in their data, as this is the database id of the field to create with the portal.');
 
-          state.portal = Location.Portal.new(parent:this, landmarkID:state.data.linkedPortalLandmarkID);
+          state.portal = Location.Portal.new(parent:this, fieldID:state.data.linkedPortalFieldID);
           return state.portal;
         }
       },
@@ -2931,15 +2932,15 @@ Location.database.newEntry(data:{
       },  
       
       
-      landmark : {
-        get ::<- landmark_,
-        set ::(value) <- landmark_ = value
+      field : {
+        get ::<- field_,
+        set ::(value) <- field_ = value
       },
       
       peaceful : {
         get ::{
           when (state.data.peaceful) true;
-          return landmark_.peaceful;
+          return field_.peaceful;
         }
       },
       
@@ -2965,7 +2966,7 @@ Location.database.newEntry(data:{
         set ::(value) <- state.halo = value
       },
       
-      // if false, disables all landmark visit interactivity.
+      // if false, disables all field visit interactivity.
       // the default is true.
       interactive : {
         get ::<- state.interactive,
@@ -2978,8 +2979,8 @@ Location.database.newEntry(data:{
       },
       
       lockWithPressurePlate :: {
-        @:pressurePlate = landmark_.addLocation(
-          location: Location.new(landmark: landmark_, base:Location.database.find(:'base:pressure-plate'))
+        @:pressurePlate = field_.addLocation(
+          location: Location.new(field: field_, base:Location.database.find(:'base:pressure-plate'))
         );
         
         state.data.plateID = pressurePlate.worldID;
@@ -2989,8 +2990,8 @@ Location.database.newEntry(data:{
         if (random.flipCoin()) ::<= {
           // for every pressure plate, there is a trapped 
           // pressure plate.
-          @:pressurePlateFake = landmark_.addLocation(
-            location: Location.new(landmark: landmark_, base:Location.database.find(:'base:pressure-plate'))
+          @:pressurePlateFake = field_.addLocation(
+            location: Location.new(field: field_, base:Location.database.find(:'base:pressure-plate'))
           );
           pressurePlateFake.data.trapped = true;
         }
@@ -3000,7 +3001,7 @@ Location.database.newEntry(data:{
       isUnlockedWithPlate :: {
         when(state.data.plateID == empty) true;
         
-        @locations = landmark_.locations;
+        @locations = field_.locations;
         
         return locations[locations->findIndexCondition(::(value) <- 
           value.base.id == 'base:pressure-plate' &&
@@ -3035,7 +3036,7 @@ Location.database.newEntry(data:{
                 location.base.aggressiveInteractions[choice-1]
               );
               
-              when (!location.landmark.peaceful) ::<= {
+              when (!location.field.peaceful) ::<= {
                 interaction.interact(location, party);          
                 if (!interaction.keepInteractionMenu && windowEvent.canJumpToTag(name:'LocationInteract'))
                   windowEvent.jumpToTag(name:'LocationInteract', goBeforeTag:true, doResolveNext:true);
@@ -3049,7 +3050,7 @@ Location.database.newEntry(data:{
                   when(which == false) empty;
                   interaction.interact(location, party);                                        
                   if (!interaction.keepInteractionMenu && windowEvent.canJumpToTag(name:'LocationInteract')) {
-                    this.landmark.invalidateTravelCache();
+                    this.field.invalidateTravelCache();
                     windowEvent.jumpToTag(name:'LocationInteract', goBeforeTag:true, doResolveNext:true);
                   }
                 }
@@ -3112,7 +3113,7 @@ Location.database.newEntry(data:{
               @:interaction = scenarioInteractions[choice-(1+interactionNames->size)];
               interaction.select(location:this)
               if (!interaction.keepInteractionMenu && windowEvent.canJumpToTag(name:'LocationInteract')) {
-                this.landmark.invalidateTravelCache();
+                this.field.invalidateTravelCache();
                 windowEvent.jumpToTag(name:'LocationInteract', goBeforeTag:true, doResolveNext:true);
               }
             }
@@ -3131,9 +3132,9 @@ Location.database.newEntry(data:{
             }
 
 
-            // the action CAN unload ephemeral landmarks, so check if its valid. 
-            if (this.landmark.map != empty)   
-              this.landmark.step();
+            // the action CAN unload ephemeral fields, so check if its valid. 
+            if (this.field.map != empty)   
+              this.field.step();
                             
             if (!interaction.keepInteractionMenu && windowEvent.canJumpToTag(name:'LocationInteract'))
               windowEvent.jumpToTag(name:'LocationInteract', goBeforeTag:true, doResolveNext:true);

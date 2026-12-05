@@ -26,7 +26,7 @@
 }
 
 @:TheBeast = LoadableClass.create(
-  name: 'Wyvern.LandmarkEvent.Encounter',
+  name: 'Wyvern.FieldEvent.Encounter',
   items : {
     encountersOnFloor : 0,
     maxEncounters : 0,
@@ -49,7 +49,7 @@
   define:::(this, state) {
     @map_;
     @island_;
-    @landmark_;
+    @field_;
 
 
   
@@ -107,7 +107,7 @@
    
       state.encountersOnFloor += 1;
 
-      @:ref = landmark_.mapEntityController.add(
+      @:ref = field_.mapEntityController.add(
         x:tileX, 
         y:tileY, 
         symbol:state.symbol,
@@ -225,16 +225,16 @@
       initialize::(
         parent
       ) {
-        @landmark = parent.landmark;
+        @field = parent.field;
 
-        map_ = landmark.map;
-        island_ = landmark.island;
-        landmark_ = landmark;
+        map_ = field.map;
+        island_ = field.island;
+        field_ = field;
       },
 
       
       step::{
-        @:entities = landmark_.mapEntityController.mapEntities->filter(by::(value) <- value.tag == state.id);
+        @:entities = field_.mapEntityController.mapEntities->filter(by::(value) <- value.tag == state.id);
       
         // add additional entities out of spawn points (stairs)
         if (entities->keycount < state.maxSimultaneousEncounters && 

@@ -41,7 +41,7 @@
   for(location.data.quests->size, 12) ::(i) {
     location.data.quests->push(value:
       Quest.new(
-        landmark : location.landmark,
+        field : location.field,
         issuer : location.data.guildmaster,
         rank : random.integer(from:0, to:Quest.RANK.X),
         base : Quest.database.getRandomFiltered(filter::(value) <- (value.traits & Quest.TRAIT.SPECIAL) == 0)
@@ -52,7 +52,7 @@
   for(0, 2) ::(i) {
     location.data.quests->push(value:
       Quest.new(
-        landmark : location.landmark,
+        field : location.field,
         issuer : location.data.guildmaster,
         rank : 0,
         base : Quest.database.getRandomFiltered(filter::(value) <- (value.traits & Quest.TRAIT.SPECIAL) == 0)
@@ -228,7 +228,7 @@
       @:item = Item.new(
         base:Item.database.getRandomFiltered(
           filter:::(value) <- value.hasNoTrait(:Item.TRAIT.UNIQUE)
-                    && value.tier <= location.landmark.island.tier &&
+                    && value.tier <= location.field.island.tier &&
                     value.hasTraits(:
                       Item.TRAIT.HAS_QUALITY |
                       Item.TRAIT.METAL
@@ -316,7 +316,7 @@
 
 @:welcome ::(location) {
   if (location.data.guildmaster == empty) ::<= {
-    location.data.guildmaster = location.landmark.island.newInhabitant(
+    location.data.guildmaster = location.field.island.newInhabitant(
       professionHint : 'base:guard',
       levelHint: 20
     );

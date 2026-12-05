@@ -35,7 +35,7 @@ return class(
     
     // ID to lines
     @onDisplayLines = {};
-    @:onDisplay ::(landmark, island) {
+    @:onDisplay ::(field, island) {
       when (onDisplayLines->size == 0) empty;
       @lines = [];
       foreach(onDisplayLines) ::(k, v) {
@@ -54,19 +54,19 @@ return class(
     sets->push(:{
       name : 'built-in-display',
       onIslandStep : onDisplay,
-      onLandmarkStep : onDisplay
+      onFieldStep : onDisplay
     });
     
     this.interface = {
       addRenderer :: (
         name,
         onIslandStep,
-        onLandmarkStep
+        onFieldStep
       ) {
         @:out = {
           name : name,
           onIslandStep : onIslandStep,
-          onLandmarkStep : onLandmarkStep
+          onFieldStep : onFieldStep
         }
         sets->push(:out);
         return out;
@@ -92,20 +92,20 @@ return class(
         sets->push(:{
           name : 'built-in-display',
           onIslandStep : onDisplay,
-          onLandmarkStep : onDisplay
+          onFieldStep : onDisplay
         });
       },
       
-      render ::(island, landmark) {
+      render ::(island, field) {
 
         when(enabled == false) empty;
-        if (landmark != empty) ::<= {
+        if (field != empty) ::<= {
           foreach(sets) ::(k, v) {
-            if (v.onLandmarkStep) v.onLandmarkStep(landmark, island);
+            if (v.onFieldStep) v.onFieldStep(field, island);
           }
         } else ::<= {
           foreach(sets) ::(k, v) {
-            if (v.onIslandStep) v.onIslandStep(landmark, island);
+            if (v.onIslandStep) v.onIslandStep(field, island);
           }
         
         }

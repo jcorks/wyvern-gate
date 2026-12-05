@@ -34,7 +34,7 @@
 @:windowEvent = import(module:'core/windowevent.mt');
 @:Battle = import(module:'base/battle.mt');
 @:canvas = import(module:'core/graphics/canvas.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Island = import(module:'base/map/island.mt');
 @:Interaction = import(module:'base/interaction.mt');
 @:Item = import(module:'base/item.mt');
@@ -102,7 +102,7 @@ import(module:'base/accolade/newrecord.mt');
   }
 }
 
-@:renderArtsStatus ::(landmark) {
+@:renderArtsStatus ::(field) {
   when(world.battle.isActive) empty;
 
   @needsDisplay = [];
@@ -170,15 +170,15 @@ import(module:'base/accolade/newrecord.mt');
   hud.clear();
   hud.addRenderer(
     name: 'Wyvern.HUD.knowledgeStone',
-    onLandmarkStep ::(landmark, island) {
+    onFieldStep ::(field, island) {
       renderKnowledgeStone();
     }
   );        
 
   hud.addRenderer(
     name: 'Wyvern.HUD.artsStatus',
-    onLandmarkStep ::(landmark, island) {
-      renderArtsStatus(landmark);          
+    onFieldStep ::(field, island) {
+      renderArtsStatus(field);          
     }
   );        
 }
@@ -203,38 +203,11 @@ import(module:'base/accolade/newrecord.mt');
     @listDataText_;
 
 
-    @:onSaveState ::(
-      slot,
-      data
-    ) {
-      writeDataText_(
-        name: 'save_' + slot,
-        string: if (data->type == String) data else JSON.encode(object:data, pretty:true)
-      );
-    };
       
     @:onListSlots ::{
-      @:out = {};
-      foreach(listDataText_()) ::(k, file) {
-        when(!file->contains(key:'save_')) empty; // main or junk
-        @:v = file->split(token:'_')[1];
-        when (v == empty) empty;
-        out->push(:v);
-      }
-
-      return out;
+      return listDataText_()->map(::(value) <- world.isSaveFileName(:value))->filter(::(value) <- value != empty);
     }
 
-    @:onLoadState ::(
-      slot
-    ) {
-      @:text = readDataText_(:'save_'+slot);
-      when (text == empty || text == '') empty
-      @:w = JSON.decode(:text);
-      if (w.world != empty)
-          w.world.saveName = slot;
-      return w;
-    }
       
     @:onLoadSettings ::<- readDataText_(:'settings.json');
     @:onSaveSettings ::(data) <- writeDataText_(name:'settings.json', string:data);      
@@ -872,25 +845,27 @@ return empty;
               }
 
 
-              @:loadTrue ::(name, saveName, remove, onDone) {
+              @:loadTrue ::(saveName, quickSave, remove, onDone) {
                 loading(
                   message: 'Loading scenario...',
                   do:: {
+                    breakpoint(); 
                     this.resetDatabase();
                     loading(
                       message: 'Loading save...',
                       do :: {
-                        @:data = this.getSaveDataRaw(:name);
-                        world.load(serialized:data);
                         world.saveName = saveName;
+                        if (quickSave)
+                          world.loadQuickSave()
+                        else
+                          world.loadWorld();
+
                         setupDefaultHud();
                         
                         if (save > 0) ::<= {
                           world.disgruntled = true;
                         }
                         
-                        if (remove == true)
-                          this.savestate(saveOverride:'', nameOverride:name);
                           
                           
                         pointOfNoReturn(
@@ -936,15 +911,13 @@ return empty;
                           if (choice == 1) 
                             loadTrue(
                               saveName: name,
-                              name: name+QUICK_SAVE_SUFFIX,
-                              remove: true
+                              quickSave : true
                             )
                           else
                             loadTrue(
                               saveName: name,
-                              name,
                               onDone ::{
-                                this.savestate(saveOverride:'', nameOverride:name+QUICK_SAVE_SUFFIX);                              
+                                world.eraseQuickSave();
                               }
                             );
                         
@@ -971,7 +944,7 @@ return empty;
                   when (isQS[choice-1] == true)
                     loadQuickSave(:choices[choice-1]);
                   
-                  loadTrue(name:choices[choice-1], saveName:choices[choice-1]);
+                  loadTrue(saveName:choices[choice-1]);
                 }
               );          
             });
@@ -1370,7 +1343,6 @@ return empty;
           message: 'Creating world...',
           do ::{
             setupDefaultHud();
-            this.savestate(saveOverride:{}, nameOverride:name); // overwrite any current iteration and dont use the data
             world.start(name, scenario, seed);
           }
         )
@@ -1438,30 +1410,7 @@ return empty;
       y:{get ::<- save},
       
 
-        
-      
-      quicksave :: {
-        this.savestate(
-          nameOverride: world.saveName + QUICK_SAVE_SUFFIX
-        );
-      },
-      
-      
-      savestate ::(nameOverride, saveOverride) {
-        when((world.saveName == empty || world.saveName == '') && 
-             (nameOverride == empty   || nameOverride == '')) empty;
-        onSaveState(
-          slot:if (nameOverride) nameOverride else world.saveName, 
-          data:if (saveOverride) saveOverride else world.save()
-        )
-      },
-
-      save ::{  
-        @:State = import(module:'core/data/state.mt');
-        @:w = world.save();
-        return w;
-      },
-      
+              
       
       resetDatabase :: {
         Database.reset();
@@ -1470,7 +1419,6 @@ return empty;
         }
       },
       
-      getSaveDataRaw::(slot) <- onLoadState(slot:if (slot) slot else world.saveName),
       
       quitRun ::{
         world.resetAll();

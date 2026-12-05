@@ -18,10 +18,10 @@
 @:loading = import(module:'base/widgets/loading.mt');
 @:romanNum = import(module:'base/util/romannumerals.mt');
 @:ParticleEmitter = import(module:'core/graphics/particle.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Island = import(module:'base/map/island.mt');
 @:Species = import(module:'base/entity/species.mt');
-@:LandmarkEvent = import(module:'base/event/landmark.mt');
+@:FieldEvent = import(module:'base/event/field.mt');
 @:DungeonMap = import(:'base/map/dungeon.mt');
 @:Profession = import(module:'base/entity/profession.mt');
 @:Arts = import(module:'base/arts.mt');
@@ -91,11 +91,11 @@ completion:
   // List of interactions when at a location.
   interactionsLocation: [],
   
-  // List of interactions when at a landmark.
-  interactionsLandmark: [],
+  // List of interactions when at a field.
+  interactionsField: [],
   
   // List of interactions available when simply walking around at 
-  // either the landmark or island level.
+  // either the field or island level.
   interactionsWalk : [
     commonInteractions.walk.check,
     commonInteractions.walk.party,
@@ -152,8 +152,8 @@ completion:
       @world = import(module:'base/world.mt');
       @:instance = import(module:'base/instance.mt');
       world.island.travel();       
-      if (world.landmark) ::<= {
-        world.landmark.travel();
+      if (world.field) ::<= {
+        world.field.travel();
       }      
     },
     
@@ -196,7 +196,7 @@ completion:
         characterCreator(::(entity){
           party.add(:entity);
           breakpoint();
-          island.landmarks[0].visit();
+          island.fields[0].visit();
         });
       });
 

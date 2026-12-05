@@ -27,7 +27,7 @@
   party,
   battle,
   user,
-  landmark,
+  field,
   allies,
   enemies       
 ) {

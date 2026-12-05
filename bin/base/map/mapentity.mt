@@ -26,7 +26,7 @@
 
 @:Item = import(module:'base/item.mt');
 @:Damage = import(module:'base/entity/damage.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:world = import(module:'base/world.mt');
 @:Battle = import(module:'base/battle.mt');
 @:Entity = import(module:'base/entity.mt');
@@ -46,10 +46,10 @@ MapEntity.Task.database.newEntry(
       when(random.try(percentSuccess:97)) empty
 
       @:windowEvent = import(module:'core/windowevent.mt');
-      @:landmark = mapEntity.controller.landmark;
+      @:field = mapEntity.controller.field;
 
 
-      @:beast = landmark.island.newInhabitant(
+      @:beast = field.island.newInhabitant(
         professionHint : 'base:slimeling',
         speciesHint : 'base:slimeling'
       );
@@ -64,7 +64,7 @@ MapEntity.Task.database.newEntry(
       @ents = [beast]
    
 
-      @:ref = landmark.mapEntityController.add(
+      @:ref = field.mapEntityController.add(
         x:mapEntity.x, 
         y:mapEntity.y, 
         symbol:'o',
@@ -98,13 +98,13 @@ MapEntity.Task.database.newEntry(
       data.added = true;
       
       @:location = Location.new(
-        landmark: mapEntity.controller.landmark,
+        field: mapEntity.controller.field,
         base : Location.database.find(:'base:stairs-down-fake')
       )
       
       location.x = mapEntity.position.x;
       location.y = mapEntity.position.y;
-      mapEntity.controller.landmark.addLocation(
+      mapEntity.controller.field.addLocation(
         location
       )
     }
@@ -143,7 +143,7 @@ MapEntity.Task.database.newEntry(
       @:v = mapEntity;
       @:map = mapEntity.controller.map;
       @mapPos = mapEntity.position;
-      @:pos = mapEntity.controller.landmark.map.mapCoordinatesToScreen(*mapPos);
+      @:pos = mapEntity.controller.field.map.mapCoordinatesToScreen(*mapPos);
       data.emitter.move(x:pos.x, y:pos.y);
       data.emitter.start(emitCount:1);
       data.emitter.stop();
@@ -182,7 +182,7 @@ MapEntity.Task.database.newEntry(
       @:v = mapEntity;
 
       @mapPos = v.position;
-      @:pos = mapEntity.controller.landmark.map.mapCoordinatesToScreen(*mapPos);
+      @:pos = mapEntity.controller.field.map.mapCoordinatesToScreen(*mapPos);
       data.emitter.move(x:pos.x, y:pos.y);
       data.emitter.start(emitCount:1);
       data.emitter.stop();
@@ -228,9 +228,9 @@ MapEntity.Task.database.newEntry(
       @:Location = import(module:'base/map/location.mt');
       foreach(mapEntity.entities) ::(k, ent) {
         when(ent.isIncapacitated() == false) empty;
-        mapEntity.controller.landmark.addLocation(
+        mapEntity.controller.field.addLocation(
           location : Location.new(
-            landmark: mapEntity.controller.landmark,
+            field: mapEntity.controller.field,
             x:mapEntity.position.x,
             y:mapEntity.position.y,
             ownedByHint: ent,
@@ -252,9 +252,9 @@ MapEntity.Task.database.newEntry(
     do ::(data, mapEntity) {
       @:Location = import(module:'base/map/location.mt');
       foreach(mapEntity.entities) ::(k, ent) {
-        mapEntity.controller.landmark.addLocation(
+        mapEntity.controller.field.addLocation(
           location : Location.new(
-            landmark: mapEntity.controller.landmark,
+            field: mapEntity.controller.field,
             x:mapEntity.position.x,
             y:mapEntity.position.y,
             ownedByHint: ent,
@@ -362,7 +362,7 @@ MapEntity.Task.database.newEntry(
     @:map = mapEntity.controller.map;
     when (map.getDistanceFromItem(data:mapEntity) < CONTACT_DISTANCE && (noAttackParty == empty)) ::<= {
       @:pos = mapEntity.position;
-      @:landmark = mapEntity.controller.landmark;
+      @:field = mapEntity.controller.field;
 
       when (world.battle.isActive) ::<= {
         when (world.battle.isMember(:mapEntity.entities[0])) empty;
@@ -396,13 +396,13 @@ MapEntity.Task.database.newEntry(
 
       mapEntity.clearPath();
       world.battle.start(
-        party:  landmark.island.world.party,              
-        allies: landmark.island.world.party.members,
+        party:  field.island.world.party,              
+        allies: field.island.world.party.members,
         enemies: [...mapEntity.entities],
-        landmark: landmark,
+        field: field,
         loot: true,
         onAct ::{
-          landmark.step(); // convenient!
+          field.step(); // convenient!
         },
         
         // run away, banish, etc
@@ -643,10 +643,10 @@ MapEntity.Task.database.newEntry(
             party:world.party,              
             allies: world.party.members,
             enemies: [...mapEntity.entities],
-            landmark: mapEntity.controller.landmark,
+            field: mapEntity.controller.field,
             loot: false,
             onAct ::{
-              mapEntity.controller.landmark.step();
+              mapEntity.controller.field.step();
             },
             
             onEnd::(result) {
@@ -1034,7 +1034,7 @@ MapEntity.Task.database.newEntry(
   define:::(this, state) {
     @:Item = import(module:'base/item.mt');
     @:Damage = import(module:'base/entity/damage.mt');
-    @:Landmark = import(module:'base/map/landmark.mt');
+    @:Field = import(module:'base/map/field.mt');
     @:world = import(module:'base/world.mt');
     @:Battle = import(module:'base/battle.mt');
     @:Entity = import(module:'base/entity.mt');
@@ -1386,14 +1386,14 @@ MapEntity.Controller = LoadableClass.create(
   define:::(this, state) {
   
     @map_;
-    @landmark_;
+    @field_;
     
-    @:Landmark = import(module:'base/map/landmark.mt');
+    @:Field = import(module:'base/map/field.mt');
 
     
     this.interface = {
       initialize ::(parent) {
-        landmark_ = parent => Landmark.type;
+        field_ = parent => Field.type;
         map_ = parent.map;
       },
       
@@ -1403,8 +1403,8 @@ MapEntity.Controller = LoadableClass.create(
         get ::<- map_
       },
       
-      landmark : {
-        get ::<- landmark_
+      field : {
+        get ::<- field_
       },
       
       add::(x, y, symbol, entities => Object, tag, interactions, location) {

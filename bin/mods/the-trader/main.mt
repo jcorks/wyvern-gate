@@ -635,12 +635,12 @@
       canvas.freeze();
       world.island.visit()
       world.island.travel(skipAnimation:true, onReady::{
-        @:town = world.island.findLandmark(:state.cityID);
+        @:town = world.island.findField(:state.cityID);
         world.island.map.setPointer(x:town.x, y:town.y);
         town.visit();
         town.travel(
           skipAnimation: true,
-          onReady ::(landmark) {
+          onReady ::(field) {
             @:which = world.island.findLocation(:state.shopID);
             town.map.setPointer(x: which.x, y: which.y);
             which.portal.use(
@@ -710,9 +710,9 @@
             @:instance = import(module:'base/instance.mt');
             @world = import(module:'base/world.mt');
             @party = world.party;      
-            @:currentLandmark = world.landmark;
-            @:Landmark = import(module:'base/map/landmark.mt');
-            if (currentLandmark != empty && currentLandmark.base.hasTraits(:Landmark.TRAIT.POINT_OF_NO_RETURN) == true) ::<= {
+            @:currentField = world.field;
+            @:Field = import(module:'base/map/field.mt');
+            if (currentField != empty && currentField.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN) == true) ::<= {
               windowEvent.queueMessage(
                 text: '"Oh huh. The courier is here... somehow."'
               );
@@ -1050,9 +1050,9 @@
         }
 
 
-        @:Landmark = import(module:'base/map/landmark.mt');
-        @:currentLandmark = world.landmark;
-        when (currentLandmark != empty && currentLandmark.base.hasTraits(:Landmark.TRAIT.POINT_OF_NO_RETURN) == true) ::<= {
+        @:Field = import(module:'base/map/field.mt');
+        @:currentField = world.field;
+        when (currentField != empty && currentField.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN) == true) ::<= {
           windowEvent.queueMessage(
             speaker: party.members[0].name,
             text: '"What a terrible day to be stuck here. Guess I won\'t open shop today."'
@@ -1073,9 +1073,9 @@
         @:doStart :: {
         
           travelShop(::{
-            foreach(world.landmark.locations) ::(k, loc) {
+            foreach(world.field.locations) ::(k, loc) {
               if (loc.base.id == 'base:bed') {
-                world.landmark.map.setPointer(
+                world.field.map.setPointer(
                   x: loc.x,
                   y: loc.y
                 );
@@ -1712,14 +1712,14 @@
               status->push(:"  Earnings   : "+ (if (earnings < 0) g(g:earnings) else "+" + g(g:earnings)));
               status->push(:'');
 
-              @:Landmark = import(module:'base/map/landmark.mt');
+              @:Field = import(module:'base/map/field.mt');
               @:Location = import(module:'base/map/location.mt');
   
               @rent = 0;
               foreach(state.ownedProperties) ::(i, id) {
-                @:location = world.island.findLandmark(id);
+                @:location = world.island.findField(id);
                 
-                if (location.base.hasTraits(:Landmark.TRAIT.STRUCTURE_RESIDENTIAL)) ::<= {
+                if (location.base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)) ::<= {
                   rent += (location.data.trader.boughtPrice * 0.07)->ceil;
                   @current = location.data.trader.listPrice;
                   current += (((random.number() - 0.5) * 0.05) * location.data.trader.boughtPrice)->floor;
@@ -1743,8 +1743,8 @@
 
               rent = 0;
               foreach(state.ownedProperties) ::(i, id) {
-                @:location = world.island.findLandmark(id);
-                when (location.base.hasTraits(:Landmark.TRAIT.STRUCTURE_RESIDENTIAL)) empty
+                @:location = world.island.findField(id);
+                when (location.base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)) empty
                 
                 @profit = location.data.trader.listPrice * 0.15;
                 profit = random.integer(from:(profit * 0.5)->floor, to:(profit * 1.5)->floor);
@@ -2640,7 +2640,7 @@
         haggleNext();
       },
       
-      finishDay ::(landmark, island) {
+      finishDay ::(field, island) {
         @world = import(module:'base/world.mt');
         if (world.time <= 3)
           world.wait(until:4)            
@@ -2656,11 +2656,11 @@
         // find shop
         @:instance = import(module:'base/instance.mt');
         //instance.visitIsland();
-        @:landmark = world.island.landmarks->filter(by::(value) <- value.worldID == state.cityID)[0];
-        @:location = landmark.locations->filter(by::(value) <- value.worldID == state.shopID)[0];
+        @:field = world.island.fields->filter(by::(value) <- value.worldID == state.cityID)[0];
+        @:location = field.locations->filter(by::(value) <- value.worldID == state.shopID)[0];
 
-        @:item = landmark.map.getItem(data:location);
-        landmark.map.setPointer(
+        @:item = field.map.getItem(data:location);
+        field.map.setPointer(
           x: item.x,
           y: item.y
         );
@@ -2672,7 +2672,7 @@
         
         windowEvent.queueCustom(
           keep:true,
-          renderable:landmark.map,
+          renderable:field.map,
           jumpTag: 'day-start-shop',
           onEnter:: {
 
@@ -3191,8 +3191,8 @@
         
         // since both the party members are from this island, 
         // they will already know all its locations
-        foreach(world.island.landmarks)::(index, landmark) {
-          landmark.discover(); 
+        foreach(world.island.fields)::(index, field) {
+          field.discover(); 
         }
         
         
@@ -3223,9 +3223,9 @@
         
         
         
-        @:city = island.landmarks->filter(by::(value) <- value.base.id == 'thetrader:city')[0];      
+        @:city = island.fields->filter(by::(value) <- value.base.id == 'thetrader:city')[0];      
         city.loadContent();
-        @:shopEntrance = city.locations->filter(::(value) <- value.portal != empty && value.portal.destinationLandmarkDatabaseID == 'thetrader:shop')[0];
+        @:shopEntrance = city.locations->filter(::(value) <- value.portal != empty && value.portal.destinationFieldDatabaseID == 'thetrader:shop')[0];
         city.map.setPointer(x: shopEntrance.x, y: shopEntrance.y);
         city.visit();
 
@@ -3236,7 +3236,7 @@
             data.trader = TraderState.new(
               city,
               shop:shopEntrance,
-              shopInside : world.landmark
+              shopInside : world.field
             )
 
             party.inventory.add(item:
@@ -3430,14 +3430,14 @@
   ignoreHunger : false,
   experimental : false,
 
-  interactionsLandmark : [],
+  interactionsField : [],
   interactionsWalk : [
     commonInteractions.walk.check,
     InteractionMenuEntry.new(
       name: 'Finances',
       keepInteractionMenu: true,
-      filter::(island, landmark) <- true,
-      select::(island, landmark) {
+      filter::(island, field) <- true,
+      select::(island, field) {
         @:world = import(module:'base/world.mt')
         world.scenario.data.trader.finances();
       }
@@ -3447,21 +3447,21 @@
     InteractionMenuEntry.new(
       name: 'Finish Day',
       keepInteractionMenu: true,
-      filter::(island, landmark) { 
-        @:Landmark = import(module:'base/map/landmark.mt');
+      filter::(island, field) { 
+        @:Field = import(module:'base/map/field.mt');
 
-        return if (landmark != empty && landmark.base.id == 'thetrader:fortune-wyvern-dimension')
+        return if (field != empty && field.base.id == 'thetrader:fortune-wyvern-dimension')
           false
         else
-          landmark == empty || landmark.base.hasTraits(:Landmark.TRAIT.POINT_OF_NO_RETURN) == false
+          field == empty || field.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN) == false
       },
-      select::(island, landmark) {
+      select::(island, field) {
         windowEvent.queueAskBoolean(
           prompt: 'Wait until next day to open shop / explore?',
           onChoice::(which) {
             when(which == false) empty;
             @world = import(module:'base/world.mt');
-            world.scenario.data.trader.finishDay(landmark);             
+            world.scenario.data.trader.finishDay(field);             
           }
         );
       }
@@ -3611,7 +3611,7 @@
         @:world = import(module:'base/world.mt');
         @:trader = world.scenario.data.trader;
 
-        Scene.start(id:'thetrader:scene_gold1-' + trader.goldTier, onDone::{}, location, landmark:location.landmark);
+        Scene.start(id:'thetrader:scene_gold1-' + trader.goldTier, onDone::{}, location, field:location.field);
         trader.goldTier += 1;
       }
     });
@@ -3625,16 +3625,16 @@
         interact ::(location, party) {
           @:world = import(module:'base/world.mt');
 
-          if (location.targetLandmark == empty) ::<={
-            @:Landmark = import(module:'base/map/landmark.mt');
+          if (location.targetField == empty) ::<={
+            @:Field = import(module:'base/map/field.mt');
             
 
-            location.targetLandmark = Landmark.new(
-              base:Landmark.database.find(id:'base:treasure-room')
+            location.targetField = Field.new(
+              base:Field.database.find(id:'base:treasure-room')
             )
 
-            location.targetLandmark.loadContent();
-            location.targetLandmarkEntry = location.targetLandmark.getRandomEmptyPosition();
+            location.targetField.loadContent();
+            location.targetFieldEntry = location.targetField.getRandomEmptyPosition();
           }
           @:instance = import(module:'base/instance.mt');
           
@@ -3648,7 +3648,7 @@
               levelHint: world.island.level + 1 + (world.island.level * 1.2)->ceil,
               nameHint: name,
               tierHint: world.island.tier + 1,
-              extraLandmarks : [
+              extraFields : [
                 'base:lost-shrine',
               ]
             ); 
@@ -3660,12 +3660,12 @@
           
           
 
-          location.targetLandmark.visit();
-          location.targetLandmark.map.setPointer(
-            x:location.targetLandmarkEntry.x,
-            y:location.targetLandmarkEntry.y
+          location.targetField.visit();
+          location.targetField.map.setPointer(
+            x:location.targetFieldEntry.x,
+            y:location.targetFieldEntry.y
           );
-          location.targetLandmark.travel();
+          location.targetField.travel();
         }
       }
     )    
@@ -3716,7 +3716,7 @@
             @:fireSprite ::{
               @:Entity = import(module:'base/entity.mt');
               @:sprite = Entity.new(
-                island: location.landmark.island,
+                island: location.field.island,
                 speciesHint: 'base:fire-sprite',
                 professionHint: 'base:fire-sprite',
                 levelHint:5
@@ -3742,13 +3742,13 @@
               party,              
               allies: party.members,
               enemies: e,
-              landmark: {},
+              field: {},
               onEnd::(result) {
                 @:instance = import(module:'base/instance.mt');
                 if (!world.battle.partyWon()) 
                   instance.gameOver(reason:'The party was wiped out.');
                 
-                Scene.start(id:'thetrader:scene_defeatwyvern', onDone::{}, location, landmark:if (location) location.landmark else empty);
+                Scene.start(id:'thetrader:scene_defeatwyvern', onDone::{}, location, field:if (location) location.field else empty);
               }
             );
           }
@@ -3765,23 +3765,23 @@
   
   
     @:Island = import(module:'base/map/island.mt');
-    @:LandmarkEvent = import(module:'base/event/landmark.mt');
+    @:FieldEvent = import(module:'base/event/field.mt');
 
     Island.database.newEntry(
       data : {
         id : 'thetrader:starting-island',
-        requiredLandmarks : [
+        requiredFields : [
           'thetrader:city',
           'base:town',
           'base:wyvern-gate',
           'thetrader:eternal-shrine',
           'base:mine',
         ],
-        possibleLandmarks : [
+        possibleFields : [
           
         ],
-        minAdditionalLandmarkCount : 0,
-        maxAdditionalLandmarkCount : 0,
+        minAdditionalFieldCount : 0,
+        maxAdditionalFieldCount : 0,
         minSize : 50,//80,
         maxSize : 80, //130,
         events : [
@@ -3804,10 +3804,10 @@
 
   
   
-    @:Landmark = import(module:'base/map/landmark.mt');
+    @:Field = import(module:'base/map/field.mt');
 
 
-    Landmark.database.newEntry(
+    Field.database.newEntry(
       data: {
         name: 'City',
         id: 'thetrader:city',
@@ -3817,14 +3817,14 @@
         minObjects : 12,
         maxObjects : 17,
         traits :
-          Landmark.TRAIT.UNIQUE |
-          Landmark.TRAIT.GUARDED |
-          Landmark.TRAIT.PEACEFUL | 
-          Landmark.TRAIT.CAN_SAVE,
+          Field.TRAIT.UNIQUE |
+          Field.TRAIT.GUARDED |
+          Field.TRAIT.PEACEFUL | 
+          Field.TRAIT.CAN_SAVE,
         eventCounts : [0],
         events : {},
-        eventPreference : LandmarkEvent.KIND.PEACEFUL,
-        landmarkType : Landmark.TYPE.STRUCTURE,
+        eventPreference : FieldEvent.KIND.PEACEFUL,
+        fieldType : Field.TYPE.STRUCTURE,
         requiredEvents : [],
         possibleObjects : [
           {
@@ -3887,23 +3887,23 @@
     @:DungeonMap = import(module:'base/map/dungeon.mt');
 
 
-    Landmark.database.newEntry(
+    Field.database.newEntry(
       data: {
         name: 'Your Shop: Inside',
         id: 'thetrader:shop',
         legendName: '',
         symbol : '$',
         rarity : 40,        
-        landmarkType : Landmark.TYPE.BLUEPRINT_SINGLE(:'wyvern-gate.rasa.thetrader/thetrader-shop.json'),
+        fieldType : Field.TYPE.BLUEPRINT_SINGLE(:'wyvern-gate.rasa.thetrader/thetrader-shop.json'),
 
         traits :
-          Landmark.TRAIT.PEACEFUL |
-          Landmark.TRAIT.UNIQUE |
-          Landmark.TRAIT.CAN_SAVE |
-          Landmark.TRAIT.NOTHING_HIDDEN |
-          Landmark.TRAIT.STRUCTURE_BUSINESS,
+          Field.TRAIT.PEACEFUL |
+          Field.TRAIT.UNIQUE |
+          Field.TRAIT.CAN_SAVE |
+          Field.TRAIT.NOTHING_HIDDEN |
+          Field.TRAIT.STRUCTURE_BUSINESS,
         eventCounts : [0],
-        eventPreference : LandmarkEvent.KIND.PEACEFUL,
+        eventPreference : FieldEvent.KIND.PEACEFUL,
 
         minObjects : 0,
         maxObjects : 0,
@@ -3922,7 +3922,7 @@
     )
 
 
-    Landmark.database.newEntry(
+    Field.database.newEntry(
       data: {
         name: 'Eternal Shrine',
         id: 'thetrader:eternal-shrine',
@@ -3930,16 +3930,16 @@
         legendName: 'Shrine',
         rarity : 100000,
         traits : 
-          Landmark.TRAIT.UNIQUE |
-          Landmark.TRAIT.POINT_OF_NO_RETURN |
-          Landmark.TRAIT.EPHEMERAL,
+          Field.TRAIT.UNIQUE |
+          Field.TRAIT.POINT_OF_NO_RETURN |
+          Field.TRAIT.EPHEMERAL,
         eventCounts : [0, 1, 2, 3, 1, 2, 3],
-        eventPreference : LandmarkEvent.KIND.HOSTILE,
+        eventPreference : FieldEvent.KIND.HOSTILE,
         events : {},
 
         minObjects : 1,
         maxObjects : 3,
-        landmarkType : Landmark.TYPE.DUNGEON,
+        fieldType : Field.TYPE.DUNGEON,
         requiredEvents : [
           'base:item-specter',
         ],
@@ -3975,7 +3975,7 @@
 
 
 
-    Landmark.database.newEntry(
+    Field.database.newEntry(
       data: {
         name : 'Fortune Wyvern Dimension',
         id : 'thetrader:fortune-wyvern-dimension',
@@ -3983,15 +3983,15 @@
         symbol : 'M',
         rarity : 1,    
         traits : 
-          Landmark.TRAIT.UNIQUE |
-          Landmark.TRAIT.PEACEFUL,
+          Field.TRAIT.UNIQUE |
+          Field.TRAIT.PEACEFUL,
         eventCounts : [0],
-        eventPreference : LandmarkEvent.KIND.PEACEFUL,
+        eventPreference : FieldEvent.KIND.PEACEFUL,
         events : {},
 
         minObjects : 2,
         maxObjects : 2,
-        landmarkType : Landmark.TYPE.DUNGEON,
+        fieldType : Field.TYPE.DUNGEON,
         requiredEvents : [
         ],
         possibleObjects : [
@@ -4026,7 +4026,7 @@
       rarity: 1,
       ownVerb : 'owned',
       symbol: 'W',
-      onePerLandmark : true,
+      onePerField : true,
       minStructureSize : 1,
 
       descriptions: [
@@ -4069,7 +4069,7 @@
             levelHint: world.island.level + 1 + (world.island.level * 1.2)->ceil,
             nameHint: name,
             tierHint: world.island.tier + 1,
-            extraLandmarks : [
+            extraFields : [
               'base:lost-shrine',
             ]
           ); 
@@ -4079,7 +4079,7 @@
             item:key
           );
           
-          location.ownedBy = location.landmark.island.newInhabitant(
+          location.ownedBy = location.field.island.newInhabitant(
             speciesHint : 'base:wyvern',
             professionHint : 'base:wyvern'
           );
@@ -4114,7 +4114,7 @@
       rarity: 100,
       ownVerb : 'run',
       symbol: '$',
-      onePerLandmark : false,
+      onePerField : false,
       minStructureSize : 1,
       events : {},
       traits: 0,
@@ -4304,17 +4304,17 @@
           ['Shiikaakael, Wyvern of Fortune', '...Mortal... I have sensed that you have my riches ready!'],
           ['Shiikaakael, Wyvern of Fortune', 'I can hardly wait. I will bring you to me at once!'],
           ['', 'Magic lifts you off your feet and transports you to a new land...'],
-          ::(location, landmark, doNext) {
+          ::(location, field, doNext) {
             @:world = import(module:'base/world.mt');
             @:instance = import(module:'base/instance.mt');
-            @:Landmark = import(module:'base/map/landmark.mt');
+            @:Field = import(module:'base/map/field.mt');
 
-            @:d = Landmark.new(
-              base:Landmark.database.find(id:'thetrader:fortune-wyvern-dimension')
+            @:d = Field.new(
+              base:Field.database.find(id:'thetrader:fortune-wyvern-dimension')
             );
             d.visit();
             d.travel(
-              onReady ::(landmark) {
+              onReady ::(field) {
                 doNext();              
               }
             );
@@ -4339,7 +4339,7 @@
           ['Shiikaakael, Wyvern of Fortune', '...'],
           ['Shiikaakael, Wyvern of Fortune', 'Well. Go get my riches! Shoo!'],
           ['', 'The Wyvern\'s magic lifts you off your feet and transports you home...'],
-          ::(location, landmark, doNext) {
+          ::(location, field, doNext) {
             @:world = import(module:'base/world.mt');
             @:instance = import(module:'base/instance.mt');
 
@@ -4367,7 +4367,7 @@
           ['Shiikaakael, Wyvern of Fortune', '...'],
           ['Shiikaakael, Wyvern of Fortune', 'Well. Go get my riches! Shoo!'],
           ['', 'The Wyvern\'s magic lifts you off your feet and transports you home...'],
-          ::(location, landmark, doNext) {
+          ::(location, field, doNext) {
             @:world = import(module:'base/world.mt');
             @:instance = import(module:'base/instance.mt');
 
@@ -4393,7 +4393,7 @@
           ['Shiikaakael, Wyvern of Fortune', '...Yes, oh yes!'],
           ['Shiikaakael, Wyvern of Fortune', 'I\'m unable to fathom how are able to even carry that with you! 250,000G is enough to swim in, even for a creature such as me!'],
           ['Shiikaakael, Wyvern of Fortune', '...Well. You have earned it. Here is your wish.'],
-          ::(location, landmark, doNext) {
+          ::(location, field, doNext) {
             @:instance = import(module:'base/instance.mt');
             @:enter = import(module:'base/widgets/name.mt');
             enter(
@@ -4420,7 +4420,7 @@
           ['Shiikaakael, Wyvern of Fortune', 'Mortal... you... I want nothing further to do with you.!'],
           ['Shiikaakael, Wyvern of Fortune', 'Get away from me...!'],
           ['', 'In a violent flash of light, the Wyvern\'s magic lifts you off your feet and transports you home...'],
-          ::(location, landmark, doNext) {
+          ::(location, field, doNext) {
             @:world = import(module:'base/world.mt');
             @:instance = import(module:'base/instance.mt');
 

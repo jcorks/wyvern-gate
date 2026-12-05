@@ -345,7 +345,7 @@ IslandEvent.database.newEntry(
               
               allies: party.members,
               enemies,
-              landmark: {},
+              field: {},
               loot : true,
               onEnd::(result){
                 when(world.battle.partyWon()) empty;
@@ -404,30 +404,30 @@ IslandEvent.database.newEntry(
   
     @party_;
     @island_;
-    @landmark_;
+    @field_;
     this.interface = {
       initialize ::(parent, base, currentTime, state) {
         @:world = import(module:'base/world.mt');
         
         @:Island = import(module:'base/map/island.mt');
-        @:Landmark = import(module:'base/map/landmark.mt');
+        @:Field = import(module:'base/map/field.mt');
         
-        @landmark;
+        @field;
         @island;
         
         if (parent->type == Island.type) ::<= {
-          landmark = empty;
+          field = empty;
           island = parent;
-        } else if (parent->type == Landmark.type) ::<= {
-          landmark = parent;
-          island = landmark.island;
+        } else if (parent->type == Field.type) ::<= {
+          field = parent;
+          island = field.island;
         } else 
-          error(detail:'Parents of Events can only be either Landmarks or Islands');
+          error(detail:'Parents of Events can only be either Fields or Islands');
         
         @:party = world.party;        
         island_ = island;
         party_ = party;
-        landmark_ = landmark;
+        field_ = field;
       },
 
       defaultLoad ::(base, currentTime) {
@@ -464,8 +464,8 @@ IslandEvent.database.newEntry(
         get :: <- party_
       },
       
-      landmark : {
-        get :: <- landmark_
+      field : {
+        get :: <- field_
       }
     }
   }

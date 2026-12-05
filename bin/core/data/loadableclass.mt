@@ -157,6 +157,8 @@ return {
             this.load(serialized:args.state)
           else 
             this.defaultLoad(*args);
+          if (afterLoad != empty)
+            afterLoad();
         }
 
         this.interface = {
@@ -164,8 +166,6 @@ return {
 
           load : if (overrideLoad) overrideLoad else ::(serialized) {
             state.load(parent:this, serialized);
-            if (afterLoad != empty)
-              afterLoad();
           },
 
           save : if (overrideSave) overrideSave else ::(serialized) {

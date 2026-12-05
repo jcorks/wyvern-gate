@@ -77,7 +77,7 @@ for(0, 4) ::(i) {
   key.setIslandGenTraits(
     nameHint:name, 
     levelHint:story.levelHint,
-    extraLandmarks : [
+    extraFields : [
       'thechosen:shrine-of-fire'
     ],
     tierHint: 0  
@@ -117,8 +117,8 @@ for(0, 70) ::(i) {
     
     // since both the party members are from this island, 
     // they will already know all its locations
-    foreach(island.landmarks)::(index, landmark) {
-      landmark.discover(); 
+    foreach(island.fields)::(index, field) {
+      field.discover(); 
     }
     
     
@@ -280,7 +280,7 @@ for(0, 70) ::(i) {
           });
           */
           @town
-          foreach(island.landmarks) ::(k, v) {
+          foreach(island.fields) ::(k, v) {
             if (v.base.id == 'base:town-start')
               town = v;
           }
@@ -289,7 +289,7 @@ for(0, 70) ::(i) {
 
      
           
-          instance.savestate();
+          world.save()
 
           @:Scene = import(module:'base/scene.mt');
           Scene.start(id:'thechosen:scene_intro', onDone::{          
@@ -302,16 +302,16 @@ for(0, 70) ::(i) {
               town.visit();
               town.travel(
                 skipAnimation: true,
-                onReady ::(landmark) {
-                  @:which = town.locations->filter(::(value) <- value.portal != empty && value.portal.destinationLandmarkDatabaseID == 'base:home-inside-start')[0];
+                onReady ::(field) {
+                  @:which = town.locations->filter(::(value) <- value.portal != empty && value.portal.destinationFieldDatabaseID == 'base:home-inside-start')[0];
                   town.map.setPointer(x: which.x, y: which.y);
                   which.portal.use(
                     skipAnimation : true,
                     onLoad::{
                       ::? {
-                        foreach(world.landmark.locations) ::(k, loc) {
+                        foreach(world.field.locations) ::(k, loc) {
                           if (loc.base.id == 'base:bed') {
-                            world.landmark.map.setPointer(
+                            world.field.map.setPointer(
                               x: loc.x,
                               y: loc.y
                             );

@@ -1,6 +1,6 @@
 @:LoadableClass = import(module:'core/data/loadableclass.mt');
 @:Location = import(:'base/map/location.mt');
-@:Landmark = import(:'base/map/location.mt');
+@:Field = import(:'base/map/field.mt');
 // Helper class for Locations that controls
 // portal mechanics.
 @:Portal = LoadableClass.create(
@@ -18,8 +18,12 @@
     // whether this was created by a use() [the initiator] or a linkEnd() [the reactor]
     isPortalExit : false,
 
-    // ID of the landmark database item to link to
+    // ID of the field database item to link to
     id : '',
+    
+    // If this portal is a proxy, this is the location worldID of the 
+    // portal its a proxy for.
+    proxyTarget : -1
     
   },
   define::(this, state) {
@@ -27,35 +31,53 @@
     
     // used as an intermediate for 
     // loading portals.
-    @targetLandmark = empty;
+    @targetField = empty;
     
       
-    @:setupLandmark :: {
-      @:island = location.landmark.island;
-      if (targetLandmark == empty)
-        error(:'Target landmark should never be empty while setting up');
+    @:setupField :: {
+      @:island = location.field.island;
+      if (targetField == empty)
+        error(:'Target field should never be empty while setting up');
 
-      targetLandmark.loadContent();
+      targetField.loadContent();
       
       // now find corresponding linkedPortalID
       @:targetPortal = ::? {
-        foreach(targetLandmark.locations) ::(i, locationIter) {
+        foreach(targetField.locations) ::(i, locationIter) {
           if (locationIter.data.linkedPortalID == state.linkedPortalID)
             send(:locationIter);
         }
       }
       
       when(targetPortal == empty)
-        error(:'Portal landmark creation encountered an error: target portal in created landmark could not be found. this locations data.linkedPortalID must match one within the newly created landmark that this portal created.')
+        error(:'Portal field creation encountered an error: target portal in created field could not be found. this locations data.linkedPortalID must match one within the newly created field that this portal created.')
       
 
       state.destinationWorldID = targetPortal.worldID;
       
-      targetPortal.data.linkedPortalLandmarkID = location.landmark.base.id;
+      targetPortal.data.linkedPortalFieldID = location.field.base.id;
       targetPortal.portal.linkEnd(
         locationWorldID : location.worldID
       )
     }          
+    
+    @:ensureFieldExists ::{
+      if (targetField == empty) {
+      
+        // cached, lazily loaded
+        when (state.destinationWorldID > -1) ::<= {
+          targetField = location.field.island.findLocation(:state.destinationWorldID).field
+        }
+      
+      
+      
+        @:field = Field.new(
+          data : location.data.data,
+          base : Field.database.find(:state.id)
+        );  
+        targetField = field;
+      }
+    }
     
   
     this.interface = {
@@ -64,10 +86,10 @@
       },
       
       // parent -> location that owns this portal 
-      // landmarkID -> landmark database id for the id to create
-      defaultLoad ::(parent, landmarkID) {
+      // fieldID -> field database id for the id to create
+      defaultLoad ::(parent, fieldID) {
         location = parent; 
-        state.id = landmarkID;
+        state.id = fieldID;
         state.linkedPortalID = location.data.linkedPortalID;
 
         if (state.linkedPortalID == empty || state.linkedPortalID->type != String)
@@ -78,12 +100,14 @@
       // adds a location to trigger portal resolving 
       // once it is done for this location.
       // This makes it so that the "other" portal 
-      // will point to the same landmark as this portal
-      addChainItem::(other => Location.type) {
+      // will point to the same field as this portal
+      addProxy::(other => Location.type) {
         if (other.base.id != 'base:portal')
           error(:'This is only relevant for base:portal locations');
+        when (other.portal.proxyTarget != -1 && other.portal.proxyTarget != this.location.worldID)
+          error(:'This portal is already chained with a different portal!');
 
-          
+        other.portal.proxyTarget = location.worldID;
         if (state.chainItems == empty)
           state.chainItems = [];
           
@@ -92,57 +116,67 @@
       
       
       // The location tethered to this portal (the endpoint of the portal)
+      // It can be "retethered" by setting this value to either a valid world ID 
+      // or -1, which will reissue a new field and destination. Note that the linkedPortalID 
+      // needs to still exist properly.
       destinationWorldID :{
-        get ::<-  state.destinationWorldID      
+        get ::<-  state.destinationWorldID,
+        set ::(value) <- state.destinationWorldID = value
       },
       
-      destinationLandmarkDatabaseID : {
+      destinationFieldDatabaseID : {
         get ::<- state.id
       },
 
+      // while naturally done when use() is used, this will 
+      // ensure the loaded Field destination exists.
+      loadField ::{
+        @:world = import(module:'base/world.mt');
+        when(state.proxyTarget != -1)
+          world.island.findLocation(:state.proxyTarget).portal.loadField();
+          
+
+        ensureFieldExists()
+        targetField.loadContent();
+        if (state.destinationWorldID == -1) ::<= {
+          if (state.chainItems != empty) ::<= {
+            foreach(state.chainItems) ::(k, v) {
+              @:loc = location.field.island.findLocation(:v);
+              loc.portal.linkChain(:targetField);
+            }
+          }
+          setupField();
+        }
+      },
 
       use ::(skipAnimation, onLoad, onReady) {
-        @:Landmark = import(module:'base/map/landmark.mt');
-
-        if (targetLandmark == empty) {
-        
-          // cached, lazily loaded
-          when (state.destinationWorldID > -1) ::<= {
-            targetLandmark = location.landmark.island.findLocation(:state.destinationWorldID).landmark
-          }
-        
-        
-        
-          @:landmark = Landmark.new(
-            data : location.data.data,
-            base : Landmark.database.find(:state.id)
-          );  
-          location.landmark.island.addLandmark(landmark, unmapped: true);  
-          targetLandmark = landmark;
-        }
-    
         @:world = import(module:'base/world.mt');
-        @:currentLandmark = world.landmark
+        when(state.proxyTarget != -1)
+          world.island.findLocation(:state.proxyTarget).portal.use(
+            skipAnimation,
+            onLoad,
+            onReady
+          );
+      
+        @:Field = import(module:'base/map/field.mt');
+
+        ensureFieldExists()
+    
+        @:currentField = world.field
         
-        targetLandmark.visit();
-        targetLandmark.travel(
-          startAnimationRenderable : currentLandmark.map,
+        targetField.visit();
+        targetField.travel(
+          startAnimationRenderable : currentField.map,
           skipAnimation, 
-          onLoad ::(landmark) { 
-            if (state.destinationWorldID == -1) ::<= {
-              if (state.chainItems != empty) ::<= {
-                foreach(state.chainItems) ::(k, v) {
-                  @:loc = location.landmark.island.findLocation(:v);
-                  loc.portal.linkChain(:landmark);
-                }
-              }
-              setupLandmark();
-            }
+          onLoad ::(field) { 
+            this.loadField();
           
-            // find referred to landmark
-            @:target = ::? {
-              foreach(location.landmark.island.landmarks) ::(k, landmark) {
-                foreach(landmark.locations) ::(k, loc) {
+            // find referred to field
+            @:target = ::? {  
+            
+              @:island = location.field.island; 
+              foreach([...island.fields, island.midmap]) ::(k, field) {
+                foreach(field.locations) ::(k, loc) {
                   when(loc == location) empty;
                   if (location.portal.destinationWorldID == loc.worldID)
                     send(:loc);
@@ -153,7 +187,7 @@
             when(target == empty)
               error(:'Portal\'s target could not be found.');        
 
-            target.landmark.map.setPointer(
+            target.field.map.setPointer(
               x : target.x,
               y : target.y
             )
@@ -175,18 +209,22 @@
       
       linkEnd ::(locationWorldID) {
         state.isPortalExit = true;
-        @:loc = location.landmark.island.findLocation(:locationWorldID);
+        @:loc = location.field.island.findLocation(:locationWorldID);
         if (loc == empty)
           error(:'linkEnd() received a worldID for a location that either doesnt exist or is not within the island.');
-        targetLandmark = loc.landmark;
+        targetField = loc.field;
         state.destinationWorldID = locationWorldID
       },
 
-      linkChain ::(landmark) {
-        targetLandmark = landmark;
-        setupLandmark();
+      linkChain ::(field) {
+        targetField = field;
+        setupField();
       },
       
+      proxyTarget : {
+        set ::(value) <- state.proxyTarget = value,
+        get :: <- state.proxyTarget
+      }
     }
   }
 )

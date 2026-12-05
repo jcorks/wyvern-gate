@@ -56,17 +56,17 @@
           world.party.inventory.add(:keyother);
 
           world.party.add(:changeling);
-          instance.savestate();
+          world.save()
           
           world.island.travel();       
         });  
       }
 
       world.island.visit()
-      if (world.landmark == empty)
+      if (world.field == empty)
         world.island.travel()     
       else ::<= {
-        world.island.travelIntoLandmark(landmark:world.landmark);     
+        world.island.travelIntoField(field:world.field);     
       }
       
       
@@ -261,7 +261,7 @@
 
         allies: world.party.members,
         enemies,
-        landmark: {},
+        field: {},
         onStart :: {
         },
         onEnd ::(result) {
@@ -287,7 +287,7 @@
   ignoreHunger : false,
   interactionsPerson : import(:'wyvern-gate.rasa.thechosen/interactionsperson.mt'),
   interactionsLocation : [],
-  interactionsLandmark : [],
+  interactionsField : [],
   interactionsWalk : [
     WyvernGate.Interaction.Common.walk.check,
     WyvernGate.Interaction.Common.walk.party,
@@ -325,7 +325,7 @@
   
   databaseOverrides ::{
     import(:'wyvern-gate.rasa.thechosen/database_interaction.mt')();
-    import(:'wyvern-gate.rasa.thechosen/database_landmark.mt')();
+    import(:'wyvern-gate.rasa.thechosen/database_field.mt')();
     import(:'wyvern-gate.rasa.thechosen/database_location.mt')();
     import(:'wyvern-gate.rasa.thechosen/database_effect.mt')();
     import(:'wyvern-gate.rasa.thechosen/database_item.mt')();

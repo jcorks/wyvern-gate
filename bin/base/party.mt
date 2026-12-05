@@ -467,10 +467,10 @@
         get ::<- state.guildEXP
       },
       
-      enterDungeon ::(landmark) {
+      enterDungeon ::(field) {
         state.inDungeon = true;
         windowEvent.queueMessage(
-          text:"The party ventures into " + landmark.name + "..."
+          text:"The party ventures into " + field.name + "..."
         );
       },
       
@@ -487,14 +487,14 @@
         }
       },
       
-      leaveDungeon ::(landmark) {
+      leaveDungeon ::(field) {
         state.inDungeon = false;
         /*
         windowEvent.queueNestedResolve(
           
           onEnter ::{
             windowEvent.queueMessage(
-              text: 'The party returns from ' + landmark.name
+              text: 'The party returns from ' + field.name
             );  
 
             if (state.queuedArts->size) ::<= {

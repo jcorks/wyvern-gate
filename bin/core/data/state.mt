@@ -284,6 +284,9 @@ isTag[TAG__WEIGHT] = true;
     ALREADY_SERIALIZED = empty;
   },
   
+  serialize : serialize,
+  deserialize : deserialize,
+  
   create ::(items) {
 
     items.save = ::($) {

@@ -7,7 +7,7 @@
 @:Item = WyvernGate.Item
 @:canvas = WyvernGate.Core.Graphics.Canvas
 @:StatSet = WyvernGate.Util.StatSet
-@:Landmark = WyvernGate.Map.Landmark
+@:Field = WyvernGate.Map.Field
 
 return ::{
   @:etherealEmitter = ParticleEmitter.new(
@@ -35,7 +35,7 @@ return ::{
       id : 'thechosen:scene_intro',
       script: [
         /*
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           etherealEmitter.move(
             x : canvas.width / 2,
             y : canvas.height / 2
@@ -63,7 +63,7 @@ return ::{
         ['???', 'Come, Chosen: take this Key and seek me among the islands in the sky...', {topWeight:1}],
         ['???', '...I will await you, Chosen...', {topWeight:1}],
         /*
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           etherealEmitter.stop();
           etherealEmitter.onDone = ::{
             breakpoint();
@@ -104,11 +104,11 @@ return ::{
     data : {
       id: 'thechosen:scene_prewyvernbattle0',
       script: [
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           
           @chance = random.number(); 
-          @:island = landmark.island;   
+          @:island = field.island;   
           @:party = world.party;
           @enemies = [];
           
@@ -147,7 +147,7 @@ return ::{
               allies: party.members,
               enemies,
               exp:true,
-              landmark: {},
+              field: {},
               onStart :: {
               },
               onEnd ::(result) {
@@ -179,7 +179,7 @@ return ::{
         ['Kaedjaal', 'Dancing in the fire, my test looks inward: your will, your determination, what moves you.'],
         ['Kaedjaal', 'Chosen, can you stand my flames? Can you triumph over uncertain and, at times, unfair odds? Show me your power.'],
         ['Kaedjaal', 'Come forth.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           @:Battle = import(module:'base/battle.mt');
           @:canvas = import(module:'core/graphics/canvas.mt');
@@ -209,7 +209,7 @@ return ::{
                 party: world.party,              
                 allies: world.party.members,
                 enemies: [location.ownedBy],
-                landmark: landmark,
+                field: field,
                 renderable:{render::{canvas.fill();}},
                 onEnd::(result) {
                   end(result);
@@ -223,7 +223,7 @@ return ::{
             party:world.party,              
             allies: world.party.members,
             enemies: [location.ownedBy],
-            landmark: landmark,
+            field: field,
             renderable:{render::{canvas.fill();}},
             onEnd::(result) {
               end(result);
@@ -249,7 +249,7 @@ return ::{
         ['Kaedjaal', 'I hope you enjoyed this little visit. Come and see me any time.'],
         ['', 'Kaedjaal glows.'],
         ['Kaedjaal', 'May you find peace and prosperity in your heart. Remember: seek the shrines with this new Key. We\'ll be waiting.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           if (location.ownedBy)
             location.ownedBy.name = 'Kaedjaal, Wyvern of Fire';
           @:world = import(module:'base/world.mt');
@@ -301,7 +301,7 @@ return ::{
         ['Kaedjaal', 'Welcome back to my domain, Chosen. I am happy that you have returned.'],
         ['Kaedjaal', 'Perhaps you are interested in a trade? I have a habit of collecting trinkets.'],
         ['Kaedjaal', 'If you give me 3 items, I will give you 1 item from my hoard.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           world.accoladeEnable(name:'wyvernsRevisited');
           windowEvent.queueAskBoolean(
@@ -425,7 +425,7 @@ return ::{
           );
           
         },
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           windowEvent.queueMessage(
             speaker:'Kaedjaal', 
@@ -471,7 +471,7 @@ return ::{
         ['???', 'I will not be as easy-going as Kaedjaal.'],
         ['???', 'Through the unforgiving cold and ice, you will understand the power which you challenge.'],
         ['Ziikaettaal', 'I, Ziikaettaal will halt your path now, Chosen!'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           @:Battle = import(module:'base/battle.mt');
           @:canvas = import(module:'core/graphics/canvas.mt');
@@ -504,7 +504,7 @@ return ::{
                 party: world.party,              
                 allies: world.party.members,
                 enemies: [location.ownedBy],
-                landmark: landmark,
+                field: field,
                 renderable:{render::{canvas.fill();}},
                 onEnd::(result) {
                   end(result);
@@ -518,7 +518,7 @@ return ::{
             party:world.party,              
             allies: world.party.members,
             enemies: [location.ownedBy],
-            landmark: landmark,
+            field: field,
             renderable:{render::{canvas.fill();}},
             onEnd::(result) {
               end(result);
@@ -531,7 +531,7 @@ return ::{
         ['Ziikaettaal', 'The special Keys you have been receiving... I will give you another where you may find the next shrine.'],
         ['', 'The party received The Wyvern Key of Thunder.'],          
         ['Ziikaettaal', 'Ah, of course. Maybe it is only fair to give you something in return for getting this far.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           windowEvent.queueMessage(
             text: 'Ziikaettaal gently taps ' + world.party.members[0].name + ' on the head.'
@@ -547,7 +547,7 @@ return ::{
         ['Ziikaettaal', 'I suppose it is now time to return you. '],
         ['', 'Ziikaettaal glows.'],
         ['Ziikaettaal', 'Chosen, the road ahead is still dangerous. Remember: seek the shrines with this new Key. We\'ll be waiting.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           if (location.ownedBy)
             location.ownedBy.name = 'Ziikaettaal, Wyvern of Ice';
           @:world = import(module:'base/world.mt');
@@ -578,7 +578,7 @@ return ::{
         ['Ziikaettaal', 'You see, I have a bit of a penchant for... gambling.'],
         ['Ziikaettaal', 'Wager against me. If you lose, you hand me 500G. If you win, you get a weapon from my hoard.'],
         ['Ziikaettaal', 'I assure you, my weapons are well worth it.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           world.accoladeEnable(name:'wyvernsRevisited');
           @:party = world.party;
@@ -669,7 +669,7 @@ return ::{
           );
           
         },
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           windowEvent.queueMessage(
             speaker:'Ziikaettaal', 
@@ -712,7 +712,7 @@ return ::{
         ['Juhriikaal', 'Congratulations on getting this far. Just blind luck will not get you past me.'],
         ['Juhriikaal', 'You will find my electrifying methods to be a little less forgiving than my siblings.'],
         ['Juhriikaal', 'Prepare yourself, Chosen!'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           @:Battle = import(module:'base/battle.mt');
           @:canvas = import(module:'core/graphics/canvas.mt');
@@ -744,7 +744,7 @@ return ::{
                 party: world.party,              
                 allies: world.party.members,
                 enemies: [location.ownedBy],
-                landmark: landmark,
+                field: field,
                 renderable:{render::{canvas.fill();}},
                 onEnd::(result) {
                   end(result);
@@ -758,7 +758,7 @@ return ::{
           @:thunderSpawn ::{
             @:Entity = import(module:'base/entity.mt');
             @:sprite = Entity.new(
-              island: landmark.island,
+              island: field.island,
               speciesHint: 'base:thunder-spawn',
               professionHint: 'base:thunder-spawn',
               levelHint:7
@@ -779,7 +779,7 @@ return ::{
               location.ownedBy,
               thunderSpawn()
             ],
-            landmark: landmark,
+            field: field,
             renderable:{render::{canvas.fill();}},
             onEnd::(result) {
               end(result);
@@ -791,7 +791,7 @@ return ::{
         ['', 'The party received The Wyvern Key of Light.'],          
         ['Juhriikaal', 'Take this. It\'s the Key to take you to your wish.'],
         ['Juhriikaal', 'Ah yes! You might have been expecting this as well...'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           windowEvent.queueMessage(
             text: 'Juhriikaal gently taps ' + world.party.members[0].name + ' on the head.'
@@ -806,7 +806,7 @@ return ::{
         },
         ['', 'Juhriikaal glows.'],
         ['Juhriikaal', 'Until next time, Chosen. Remember: seek the shrines with this new Key. We\'ll be waiting.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           if (location.ownedBy)
             location.ownedBy.name = 'Juhriikaal, Wyvern of Thunder';
           @:world = import(module:'base/world.mt');
@@ -840,7 +840,7 @@ return ::{
         ['Juhriikaal', 'This magic DOES destroy the other item, however... And there is a chance it might not be successful as well....'],
         ['Juhriikaal', 'So there is a bit of risk. But if successful, this could let you reach new heights.'],
         ['Juhriikaal', 'A Chosen is only as good as their tools, or so they say.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           world.accoladeEnable(name:'wyvernsRevisited');
           @:world = import(module:'base/world.mt');
           windowEvent.queueAskBoolean(
@@ -1042,7 +1042,7 @@ return ::{
           );
           
         },
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           windowEvent.queueMessage(
             speaker:'Juhriikaal', 
@@ -1087,7 +1087,7 @@ return ::{
         ['Shaarraeziil', 'Before that, I must determine if you\'re worthy of my gift. If you\'re truly worthy to bear the name Chosen.'],
         ['Shaarraeziil', 'I must feel your power for myself. My siblings may have held back, but I will not.'],
         ['Shaarraeziil', 'Brace yourself for true power!'],
-        ::(location, landmark, doNext) {      
+        ::(location, field, doNext) {      
         
           @:world = import(module:'base/world.mt');
           @:Battle = import(module:'base/battle.mt');
@@ -1120,7 +1120,7 @@ return ::{
                 party: world.party,              
                 allies: world.party.members,
                 enemies: [location.ownedBy],
-                landmark: landmark,
+                field: field,
                 renderable:{render::{canvas.fill();}},
                 onEnd::(result) {
                   end(result);
@@ -1134,7 +1134,7 @@ return ::{
           @:lightSpawn ::{
             @:Entity = import(module:'base/entity.mt');
             @:sprite = Entity.new(
-              island: landmark.island,
+              island: field.island,
               speciesHint: 'base:guiding-light',
               professionHint: 'base:guiding-light',
               levelHint:12
@@ -1155,7 +1155,7 @@ return ::{
               location.ownedBy,
               lightSpawn()
             ],
-            landmark: landmark,
+            field: field,
             renderable:{render::{canvas.fill();}},
             onEnd::(result) {
               end(result);
@@ -1181,7 +1181,7 @@ return ::{
         ['Shaarraeziil', 'What say you...? Will you help us...?'],
       
 
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           @doQuest = false;
           world.scenario.data.lightWyvernDefeated = true;
@@ -1202,7 +1202,7 @@ return ::{
                   onChoice::(which) {
                     when(which == false) ask();
                     if (doQuest == false)
-                      Scene.start(id:'thechosen:scene_wyvernlight0_wish', onDone::{}, location, landmark:location.landmark)
+                      Scene.start(id:'thechosen:scene_wyvernlight0_wish', onDone::{}, location, field:location.field)
                     else ::<= {
                       @:world = import(module:'base/world.mt');
                       world.accoladeEnable(name:'acceptedQuest');
@@ -1214,10 +1214,10 @@ return ::{
                       
                       windowEvent.queueCustom(
                         onEnter :: {
-                          Scene.start(id:'thechosen:scene_wyvernlight0_wish', onDone::{}, location, landmark:location.landmark)                          
+                          Scene.start(id:'thechosen:scene_wyvernlight0_wish', onDone::{}, location, field:location.field)                          
                         }
                       );
-                      //Scene.start(id:'thechosen:scene_wyvernlight0_quest', onDone::{}, location, landmark:location.landmark);
+                      //Scene.start(id:'thechosen:scene_wyvernlight0_quest', onDone::{}, location, field:location.field);
                     }
                   }
                 );
@@ -1238,7 +1238,7 @@ return ::{
         ['Shaarraeziil', '...'],
         ['Shaarraeziil', 'Alas! You have done a great job.'],
         ['Shaarraeziil', 'Now.. What is your wish?'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:instance = import(module:'base/instance.mt');
           @:enter = import(module:'base/widgets/name.mt');
           enter(
@@ -1265,7 +1265,7 @@ return ::{
         ['Shaarraeziil', 'You will need to prepare for the struggle ahead.'],
         ['Shaarraeziil', 'When you are ready, come to me once more.'],
         ['Shaarraeziil', 'Also... This may help with your battle.'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:item = Item.new(
             base: Item.database.find(id:'base:greatsword'),
             qualityHint: 'base:divine',
@@ -1289,7 +1289,7 @@ return ::{
         ['Shaarraeziil', 'The islands of the sky are aplenty... There is one that the light key points to. I will take you there.'],
         ['Shaarraeziil', 'Come to the gate and use the key of light to see me again when you\'re ready for the journey ahead.'],
         
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           location.ownedBy.name = 'Shaarraeziil';
           @:world = import(module:'base/world.mt');
           @key = world.party.getItem(condition::(value) <- value.base.id == 'thechosen:wyvern-key-of-light');
@@ -1326,7 +1326,7 @@ return ::{
               @:instance = import(module:'base/instance.mt');
               world.loadIsland(key, onDone::(island) {
                 world.island.visit();
-                @:which = world.island.landmarks->filter(::(value) <- value.base.id == 'base:wyvern-gate');
+                @:which = world.island.fields->filter(::(value) <- value.base.id == 'base:wyvern-gate');
                 if (which != empty && which->size > 0)
                   world.island.map.setPointer(
                     x: which[0].x,
@@ -1346,7 +1346,7 @@ return ::{
 
           world.loadIsland(key, onDone::(island) {
             world.island.visit();
-            @:which = world.island.landmarks->filter(::(value) <- value.base.id == 'base:wyvern-gate');
+            @:which = world.island.fields->filter(::(value) <- value.base.id == 'base:wyvern-gate');
             if (which != empty && which->size > 0)
               world.island.map.setPointer(
                 x: which[0].x,
@@ -1367,7 +1367,7 @@ return ::{
         ['Shaarraeziil', '...'],
         ['Shaarraeziil', 'Chosen, are you ready?'],
         ['Shaarraeziil', 'It will be treacherous...'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           windowEvent.queueAskBoolean(
             prompt: 'Venture forth?',
             onChoice::(which) {
@@ -1376,12 +1376,12 @@ return ::{
               }
               @:instance = import(module:'base/instance.mt');
               @:world = import(module:'base/world.mt');
-              @:landmark = Landmark.new(
-                island : location.landmark.island,
-                base : Landmark.database.find(id:'thechosen:dark-lair-entrance')
+              @:field = Field.new(
+                island : location.field.island,
+                base : Field.database.find(id:'thechosen:dark-lair-entrance')
               );
-              landmark.visit();
-              landmark.travel();
+              field.visit();
+              field.travel();
             }
           );
         },
@@ -1389,7 +1389,7 @@ return ::{
 
         ['Shaarraeziil', 'I understand. Come back when you are ready.'],
         ['Shaarraeziil', 'For now, I will take you back.'],
-        ::(location, landmark, doNext){
+        ::(location, field, doNext){
           @:world = import(module:'base/world.mt');
           @key = world.party.getItem(condition::(value) <- value.base.id == 'thechosen:wyvern-key-of-light');
 
@@ -1408,7 +1408,7 @@ return ::{
               @:instance = import(module:'base/instance.mt');
               world.loadIsland(key, onDone::(island) {
                 world.island.visit();
-                @:which = world.island.landmarks->filter(::(value) <- value.base.id == 'base:wyvern-gate');
+                @:which = world.island.fields->filter(::(value) <- value.base.id == 'base:wyvern-gate');
                 if (which != empty && which->size > 0)
                   world.island.map.setPointer(
                     x: which[0].x,
@@ -1433,7 +1433,7 @@ return ::{
 
         ['Shaarraeziil', 'Now.. What is your wish?'],
 
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt')
           world.accoladeEnable(name:'acceptedQuest');
           @:instance = import(module:'base/instance.mt');
@@ -1456,7 +1456,7 @@ return ::{
     data : {
       id : 'thechosen:scene_sentimentalbox',
       script: [
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           when(world.scenario.data.openedSentimentalBox) 
             windowEvent.queueMessage(text:
@@ -1473,7 +1473,7 @@ return ::{
         ['', 'The party receives 4 Escape Stones.'],
         ['', 'The party also receives an equippable Tome.'],
         ['', 'There\'s also a note here...'],
-        ::(location, landmark, doNext) {
+        ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
           @:Entity = import(module:'base/entity.mt');
           @:someone = world.island.newInhabitant();

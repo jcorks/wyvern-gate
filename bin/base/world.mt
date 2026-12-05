@@ -23,6 +23,12 @@
 @:random = import(:'core/random.mt');
 @:windowEvent = import(module:'core/windowevent.mt');
 @:Arts = import(module:'base/arts.mt');
+@:JSON = import(module:'Matte.Core.JSON');
+
+
+@:WORLD_SAVE_TAG = "_world_";
+@:WORLD_ISLAND_TAG = "_island_";
+@:WORLD_QUICKSAVE_TAG = "_quicksave_";
 
 @:TIME = {
   DAWN : 0,
@@ -153,6 +159,7 @@
 @:World = LoadableClass.create(
   name: 'Wyvern.World',
   items : {
+    version : 0,
     saveName : '',
     // 10 steps per turn
     // 10 turns per "time"
@@ -164,8 +171,8 @@
     day : 0,
     year : 1033,
     party : empty,
-    currentIslandID : 0,
-    currentLandmarkID : 0,
+    currentIslandID : -1,
+    currentFieldID : 0,
     idPool : 1,
     disgruntled : false,
     story : empty,
@@ -174,7 +181,8 @@
     wish : "",
     scenario : empty,
     accolades : empty,
-    data : empty
+    data : empty,
+    islands : empty
   },  
   
 
@@ -182,7 +190,7 @@
 
     @battle = Battle.new();
     @island = empty;
-    @landmark = empty;
+    @field = empty;
 
 
     // intialize NPCs if they havent been already
@@ -551,7 +559,7 @@
         state.accolades = {};
         state.data = {};
         state.currentIslandID = -1
-        state.currentLandmarkID = -1
+        state.currentFieldID = -1
         state.idPool = 1
         battle = Battle.new();
         island = empty;
@@ -562,6 +570,15 @@
       },
       SEASON : {
         get ::<- SEASON
+      },
+      
+      isSaveFileName ::(name) {
+        @:token = name->split(token:WORLD_SAVE_TAG);
+        return if (token != empty && token->size > 0 && name->contains(key:WORLD_SAVE_TAG) && token[1] == empty) 
+            token[0]
+          else 
+            empty
+        
       },
     
       timeString : {
@@ -631,35 +648,35 @@
       },
       
       
-      landmark : {
-        get ::<- landmark,
+      field : {
+        get ::<- field,
         set ::(value) {
         
-          @:Landmark = import(module:'base/map/landmark.mt');
-          @:oldLandmark = landmark;
-          if (landmark != empty && landmark.base.hasTraits(:Landmark.TRAIT.EPHEMERAL))
-            landmark.unloadContent();
+          @:Field = import(module:'base/map/field.mt');
+          @:oldField = field;
+          if (field != empty && field.base.hasTraits(:Field.TRAIT.EPHEMERAL))
+            field.unloadContent();
             
-          @:isMean::(landmark) <- landmark != empty &&
-                                  landmark.base.landmarkType == Landmark.TYPE.DUNGEON &&
-                                  landmark.base.hasTraits(:Landmark.TRAIT.POINT_OF_NO_RETURN)
+          @:isMean::(field) <- field != empty &&
+                                  field.base.fieldType == Field.TYPE.DUNGEON &&
+                                  field.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN)
 
-          @:isNotMean::(landmark) <- !isMean(landmark);
+          @:isNotMean::(field) <- !isMean(field);
             
-          landmark = value
-          state.currentLandmarkID = -1;
-          if (landmark) ::<= {
-            landmark.loadContent();
-            state.currentLandmarkID = landmark.worldID;
+          field = value
+          state.currentFieldID = -1;
+          if (field) ::<= {
+            field.loadContent();
+            state.currentFieldID = field.worldID;
             foreach(this.party.quests) ::(k, quest) {
-              quest.enterLandmark(:landmark);
+              quest.enterField(:field);
             }
           }
-          if (isMean(:oldLandmark) && isNotMean(:landmark))
-            this.party.leaveDungeon(:oldLandmark);
+          if (isMean(:oldField) && isNotMean(:field))
+            this.party.leaveDungeon(:oldField);
           
-          if (isNotMean(:oldLandmark) && isMean(:landmark))
-            this.party.enterDungeon(landmark);
+          if (isNotMean(:oldField) && isMean(:field))
+            this.party.enterDungeon(field);
         }
       },
       
@@ -746,7 +763,7 @@
         
         if (newHour && island != empty) ::<= {      
           foreach(this.party.quests) ::(k, v) {
-            v.incrementTime(landmark:this, island:this.island);
+            v.incrementTime(field:this, island:this.island);
           }
 
           island.incrementTime();
@@ -803,113 +820,94 @@
         get ::<- state.data
       },
       
-      save ::{
-        State.startRootSerializeGuard();
-        // first load
+      saveWorld ::{
         @:instance = import(:'base/instance.mt');
-        @save = instance.getSaveDataRaw();
-        if (save == empty)
-          save = {};
+        State.startRootSerializeGuard();      
+        instance.writeDataText(
+          name : state.saveName + WORLD_SAVE_TAG,
+          string : JSON.encode(object:[
+            random.save(),
+            state.save()
+          ], pretty:true)
+        );
+        State.endRootSerializeGuard();      
+      },
       
-        // then save the island and update the entry
-        // the islands property is saved outside of the world.
-        if (island != empty) ::<= {
-          @:islandSave = island.save();
-          
-          // update the island.
-          if (save.islands == empty)
-            save.islands = [];
-          save.islands[island.worldID] = islandSave;
-        }        
-        save.world = state.save();
-        save.rng = random.save();
+      loadWorld ::() {
+        @:instance = import(:'base/instance.mt');
+        State.startRootSerializeGuard();      
+        @obj = JSON.decode(:instance.readDataText(
+          name: state.saveName + WORLD_SAVE_TAG
+        ));
+        state.load(parent:this, serialized:obj[1], loadFirst: ['scenario']);
+        obj[1] = empty;
+        random.load(:obj[0]);
+        State.endRootSerializeGuard();      
 
-        // check to see if the current landmark is part of the current island. 
-        // If it isnt, save it separately.
-        if (state.currentLandmarkID != -1 && (::? {
-            foreach(island.landmarks) ::(k, v) {
-              if (v.worldID == state.currentLandmarkID)
-                send(:false);
-            }
-            return true;
-        })) ::<= {
-          save.orphanedLandmark = this.landmark.save();
-        } else ::<= {
-          // just in case it was there before.
-          save->remove(key:'orphanedLandmark');
-        }
+        if (state.currentIslandID > -1)
+          this.loadIslandID(id:state.currentIslandID, skipSave:true, onDone::{});
 
-        // cleanup
-        State.endRootSerializeGuard();
-        //State.weightEmplace(:save);
-        return save;        
+      },
+      
+      quickSave ::{
+        @:instance = import(:'base/instance.mt');
+        State.startRootSerializeGuard();      
+        instance.writeDataText(
+          name : state.saveName + WORLD_SAVE_TAG + WORLD_QUICKSAVE_TAG,
+          string : JSON.encode(object:[
+            random.save,
+            state.save(),
+            island.save()
+          ], pretty:true)
+        );
+        State.endRootSerializeGuard();      
+      },
+      
+      saveIsland ::{
+        @:instance = import(:'base/instance.mt');
+        this.saveWorld();
+        
+
+        State.startRootSerializeGuard();      
+        instance.writeDataText(
+          name : state.saveName + WORLD_SAVE_TAG + WORLD_ISLAND_TAG + island.worldID,
+          string : JSON.encode(object:island.save(), pretty:true)
+        )
+        State.endRootSerializeGuard();      
       },
 
       loadIslandID ::(id, islandGenTraits, skipSave, onDone => Function) {
         // first load existing save. The save has all the current islands 
         @:instance = import(:'base/instance.mt');
 
-        @save = if (skipSave != true)
-          instance.getSaveDataRaw();
+        if (skipSave != true && island != empty)
+          this.saveIsland();
 
+
+        @:Island = import(module:'base/map/island.mt');
         
         @:commitLoad :: {
-          @:Island = import(module:'base/map/island.mt');
           state.currentIslandID = id;
-          if (alreadyLoaded != empty)
-            island = alreadyLoaded 
-          else ::<= {
-            island = Island.new(base:Island.database.find(:'base:none'), createEmpty:true);
-            //State.weightCheck(:which);
-            island.load(serialized:which);
-          }
-          
-
-          // traveling always triggers a save.
-          if (skipSave != true) ::<= {
-            save.world = state.save();
-            save.rng = random.save();
-            //State.weightEmplace(:save);
-            instance.savestate(saveOverride:save);      
-          }
-          
-          //when (skipLoadMap)
-            onDone(:this.island);        
-          /*
-          this.island.loadMap(
-            onDone::(map) {
-              onDone(:this.island);        
-            }
-          );
-          */
+          this.saveWorld();
+          onDone(:this.island);        
         }
         
-        
-        if (save == empty || save->keycount == 0) ::<= {
-          save = this.save();
-        }
-        
+        if (state.islands == empty)
+          state.islands = [];
 
-        if (save.islands == empty)
-          save.islands = [];
-          
-        if (island != empty)
-          save.islands[island.worldID] = island.save();
 
-        // retrieve, creating if it doesnt exist
-        @which = save.islands[id];
-        @alreadyLoaded;
-        if (which == empty) ::<= {
+        
+        // new map requested, generate
+        if (state.islands[''+id] != true) ::<= {
           @:Island = import(module:'base/map/island.mt');
           @:newIsland = Island.new(
             *{worldID : id, ...(if (islandGenTraits) islandGenTraits else ({}))}
           );
           island = newIsland;
           newIsland.loadMap(onDone ::(map) {
-            alreadyLoaded = newIsland;
             
             // need a location too if first making.
-            @gate = newIsland.landmarks->filter(by:::(value) <- value.base.id == 'base:wyvern-gate');
+            @gate = newIsland.fields->filter(by:::(value) <- value.base.id == 'base:wyvern-gate');
             if (gate->size != 0) ::<= {
               
               gate = gate[0];
@@ -918,13 +916,30 @@
                 y: gate.y
               );               
             }
-            save.islands[id] = newIsland.save(); 
-            which = save.islands[id];
+            state.islands[''+id] = true;
+
+            // traveling always triggers a save.
+            if (skipSave != true) ::<= {
+              this.saveIsland();    
+            }        
 
             commitLoad();          
           });
-        } else 
+  
+        // make empty island then load it
+        } else {
+          island = Island.new(base:Island.database.find(:'base:none'), createEmpty:true);
+
+          // carefully written to not hang onto data
+          @data = JSON.decode(:
+            instance.readDataText(
+              name: state.saveName + WORLD_SAVE_TAG + WORLD_ISLAND_TAG + id
+            )
+          );
+          island.state.load(parent:this, serialized:data);
+          
           commitLoad();
+        }
       },
 
       // makes the key's island the current island. If the key's island 
@@ -937,43 +952,7 @@
 
         this.loadIslandID(id:key.islandID, skipSave, islandGenTraits:key.islandGenTraits, onDone);
       },
-     
       
-      load ::(serialized) {
-        State.startRootSerializeGuard();
-        ::<= {
-          /*if (!State.weightCheck(:serialized)) ::<= {
-            @:instance = import(:'base/instance.mt');
-            instance.x = true;
-          }*/
-        
-          if (serialized.rng != empty)
-            random.load(:serialized.rng);
-          
-          state.load(parent:this, serialized:serialized.world, loadFirst:['scenario']);
-          @:Island = import(module:'base/map/island.mt');
-
-          island = Island.new(base:Island.database.find(:'base:none'), createEmpty:true);
-          island.load(:serialized.islands[state.currentIslandID]);
-          landmark = ::? {  
-            foreach(island.landmarks) ::(k, v) {
-              if (v.worldID == state.currentLandmarkID)
-                send(:v);
-            } 
-            
-            // orphanedLandmark
-            when (state.currentLandmarkID != -1 && serialized.orphanedLandmark) ::<= {
-              @:Landmark = import(module:'base/map/landmark.mt');
-              @:l = Landmark.new(parent: island.map, state:serialized.orphanedLandmark);
-              return l;
-            }
-            
-            state.currentLandmarkID = -1;
-            return empty;
-          }
-        }
-        State.endRootSerializeGuard();
-      }
     }
   }
 );

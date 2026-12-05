@@ -354,11 +354,11 @@ return {
       // List of interactions when at a location.
       interactionsLocation: [],
       
-      // List of interactions when at a landmark.
-      interactionsLandmark: [],
+      // List of interactions when at a field.
+      interactionsField: [],
       
       // List of interactions available when simply walking around at 
-      // either the landmark or island level.
+      // either the field or island level.
       interactionsWalk : [],
       
       // List of interactions available when controlling the party 

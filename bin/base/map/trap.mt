@@ -1,7 +1,7 @@
 @:Database = import(module:'core/data/database.mt');
 @:class = import(module:'Matte.Core.Class');
 @:random = import(module:'core/random.mt');
-@Landmark = import(module:'base/map/landmark.mt');
+@Field = import(module:'base/map/field.mt');
 @:Item = import(module:'base/item.mt');
 @:Inventory = import(module:'base/item/inventory.mt');
 @:Scene = import(module:'base/scene.mt');
@@ -15,17 +15,17 @@
   // fall down to next floor
   // next floor is NEVER a lost shrine floor
   ::(location, party, whom) {
-    if (location.targetLandmark == empty) ::<={
+    if (location.targetField == empty) ::<={
    
-      @:Landmark = import(module:'base/map/landmark.mt');
+      @:Field = import(module:'base/map/field.mt');
       
-      location.targetLandmark = Landmark.new(
-        island : location.landmark.island,
-        base:Landmark.database.find(id:location.landmark.base.id),
-        floorHint:location.landmark.floor+1
+      location.targetField = Field.new(
+        island : location.field.island,
+        base:Field.database.find(id:location.field.base.id),
+        floorHint:location.field.floor+1
       )
       
-      location.targetLandmark.name = 'Shrine ('+location.targetLandmark.floor+'F)';
+      location.targetField.name = 'Shrine ('+location.targetField.floor+'F)';
     }
 
     canvas.clear();
@@ -64,8 +64,8 @@
 
     @:instance = import(module:'base/instance.mt');
     
-    location.targetLandmark.visit();
-    location.targetLandmark.travel();
+    location.targetField.visit();
+    location.targetField.travel();
   },
   
   // basic damage trap
@@ -89,15 +89,15 @@
   
   // teleport to a random area
   ::(location, party, whom) {
-    @:landmark = location.landmark;
-    landmark.movePointerToRandomArea();
+    @:field = location.field;
+    field.movePointerToRandomArea();
     windowEvent.queueMessage(text:'The party is teleported to another area of the floor.', renderable:{render::{canvas.fill();}}); 
     
   },  
 
   // ambush
   ::(location, party, whom) {
-    @:landmark = location.landmark;
+    @:field = location.field;
 
 
     windowEvent.queueMessage(
@@ -111,9 +111,9 @@
 
 
     @:enemies = [
-      landmark.island.newAggressor(),
-      landmark.island.newAggressor(),
-      landmark.island.newAggressor()            
+      field.island.newAggressor(),
+      field.island.newAggressor(),
+      field.island.newAggressor()            
     ]
     
     foreach(enemies)::(index, e) {
@@ -125,7 +125,7 @@
       
       allies: party.members,
       enemies,
-      landmark: {},
+      field: {},
       onEnd::(result){
         if (!world.battle.partyWon())::<= {
           @:instance = import(module:'base/instance.mt');
@@ -152,9 +152,9 @@
 
 
     @:enemies = [
-      location.landmark.island.newHostileCreature(),
-      location.landmark.island.newHostileCreature(),
-      location.landmark.island.newHostileCreature()            
+      location.field.island.newHostileCreature(),
+      location.field.island.newHostileCreature(),
+      location.field.island.newHostileCreature()            
     ]
     
     
@@ -164,7 +164,7 @@
       
       allies: [whom],
       enemies,
-      landmark: {},
+      field: {},
       onEnd::(result){
         @all = true;    
         foreach(party.members) ::(k, member) {

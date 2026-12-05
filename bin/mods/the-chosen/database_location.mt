@@ -67,7 +67,7 @@ return ::{
         @:Story = import(module:'base/story.mt');
         @:Scene = import(module:'base/scene.mt');
         @:StatSet = import(module:'base/util/statset.mt');
-        location.ownedBy = location.landmark.island.newInhabitant(
+        location.ownedBy = location.field.island.newInhabitant(
           speciesHint : 'thechosen:wyvern-of-fire',
           professionHint: 'thechosen:wyvern-of-fire'
         );
@@ -150,7 +150,7 @@ return ::{
         @:Story = import(module:'base/story.mt');
         @:Scene = import(module:'base/scene.mt');
         @:StatSet = import(module:'base/util/statset.mt');
-        location.ownedBy = location.landmark.island.newInhabitant(
+        location.ownedBy = location.field.island.newInhabitant(
           speciesHint : 'thechosen:wyvern-of-ice',
           professionHint: 'thechosen:wyvern-of-ice'
         );
@@ -213,7 +213,7 @@ return ::{
         @:Scene = import(module:'base/scene.mt');
         @:StatSet = import(module:'base/util/statset.mt');
         @:Entity = import(module:'base/entity.mt');
-        location.ownedBy = location.landmark.island.newInhabitant(
+        location.ownedBy = location.field.island.newInhabitant(
           speciesHint : 'thechosen:wyvern-of-thunder',
           professionHint: 'thechosen:wyvern-of-thunder'
         );
@@ -275,7 +275,7 @@ return ::{
         @:Story = import(module:'base/story.mt');
         @:Scene = import(module:'base/scene.mt');
         @:StatSet = import(module:'base/util/statset.mt');
-        location.ownedBy = location.landmark.island.newInhabitant(
+        location.ownedBy = location.field.island.newInhabitant(
           speciesHint : 'thechosen:wyvern-of-light',
           professionHint: 'thechosen:wyvern-of-light'
         );

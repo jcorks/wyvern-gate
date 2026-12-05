@@ -33,7 +33,7 @@
 @:canvas = import(module:'core/graphics/canvas.mt');
 @:class = import(module:'Matte.Core.Class');
 @:random = import(module:'core/random.mt');
-@:Landmark = import(module:'base/map/landmark.mt');
+@:Field = import(module:'base/map/field.mt');
 @:Map = import(module:'core/map.mt');
 
 @:mapSizeW  = 38;
@@ -71,9 +71,9 @@
 @:SEED_FILL_ITER = 4;
 @:SEED_RADIUS_MIN = 5;
 @:SEED_RADIUS_MAX = 9;
-@:GROW_LAYERS_MIN = 9;
-@:GROW_LAYERS_MAX = 14;
-@:SEED_COUNT ::(width, height) <- (12+(width+height)/18.0)->round
+@:GROW_LAYERS_MIN = 5;
+@:GROW_LAYERS_MAX = 9;
+@:SEED_COUNT ::(width, height) <- (4+(width+height)/18.0)->round
 
 
 
