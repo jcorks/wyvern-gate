@@ -30,7 +30,7 @@
   INVISIBLE : 1,
 
   // Hint for generative maps to not make more than one.
-  ONE_PER_LANDMARK : 2,
+  ONE_PER_FIELD : 2,
 
   // Whether this location can be symbolically considered an 
   // an entrance to a different field. Mostly used for dungeons.
@@ -885,7 +885,7 @@ Location.database.newEntry(data:{
     rarity: 300,
     ownVerb : 'run',
     symbol: '%',
-    traits : TRAIT.ONE_PER_LANDMARK,
+    traits : TRAIT.ONE_PER_FIELD,
 
     descriptions: [
       "A trading location often perused by the wealthy.",
@@ -1396,7 +1396,7 @@ Location.database.newEntry(data:{
   rarity: 100,
   ownVerb : '',
   symbol: '[]',
-  traits: TRAIT.ONE_PER_LANDMARK, // large structure
+  traits: TRAIT.ONE_PER_FIELD, // large structure
 
   descriptions: [
     "A library",
@@ -1423,7 +1423,7 @@ Location.database.newEntry(data:{
   rarity: 100,
   ownVerb : '',
   symbol: '@',
-  traits : TRAIT.ONE_PER_LANDMARK,
+  traits : TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     "A large stone ring, tall enough to fit a few people and a wagon.",
@@ -1479,7 +1479,29 @@ Location.database.newEntry(data:{
 })
 
 
+Location.database.newEntry(data:{
+  name: 'Cave Hole',
+  id: 'base:cave-hole',
+  rarity: 1000000000000,
+  ownVerb : '',
+  symbol: '\\',
 
+  descriptions: [
+    "Decrepit stairs",
+  ],
+  interactions : [
+    'base:next-floor-cave',
+  ],
+  
+  aggressiveInteractions : [
+  ],
+
+
+  
+  traits : TRAIT.EXIT_HINT,
+  events : {
+  }
+})
 
 Location.database.newEntry(data:{
   name: 'Stairs Down',
@@ -1679,7 +1701,46 @@ Location.database.newEntry(data:{
     }
   }
 }) 
+Location.database.newEntry(data:{
+  name: 'Small Chest',
+  id: 'base:small-chest-plus',
+  rarity: 1000000000000,
+  ownVerb : '',
+  symbol: '$',
+  traits: 0,
 
+
+  descriptions: [
+  ],
+  interactions : [
+    'base:open-chest'
+  ],
+  
+  aggressiveInteractions : [
+  ],
+
+
+  
+  events : {  
+    onCreate ::(location) {
+      @:story = import(module:'base/story.mt');
+      for(0, 2) ::(i) {
+        location.inventory.add(item:
+          Item.new(
+            base:Item.database.getRandomFiltered(
+              filter:::(value) <- 
+                value.hasNoTrait(:Item.TRAIT.UNIQUE) &&
+                value.hasTraits(:Item.TRAIT.CAN_HAVE_ENCHANTMENTS) &&
+                value.tier <= location.field.island.tier+1
+            ),
+            rngEnchantHint:true, 
+            forceEnchant:true
+          )
+        );
+      }
+    }
+  }
+}) 
 
 Location.database.newEntry(data:{
   name: 'Dark Tree',
@@ -1836,7 +1897,7 @@ Location.database.newEntry(data:{
   rarity: 1000000000000,
   ownVerb : '',
   symbol: '$',
-  traits : TRAIT.ONE_PER_LANDMARK,
+  traits : TRAIT.ONE_PER_FIELD,
   descriptions: [
   ],
   interactions : [
@@ -1978,7 +2039,7 @@ Location.database.newEntry(data:{
   rarity: 4,
   ownVerb : '',
   symbol: 'S',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'A simple fountain flowing with fresh water.'
@@ -2004,7 +2065,7 @@ Location.database.newEntry(data:{
   rarity: 4,
   ownVerb : '',
   symbol: 'O',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'An inscribed circle containing a one-time use healing spell.'
@@ -2033,7 +2094,7 @@ Location.database.newEntry(data:{
   rarity: 999999,
   ownVerb : '',
   symbol: 'O',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'An inscribed circle that brings back spirits to their corporeal form.'
@@ -2089,7 +2150,7 @@ Location.database.newEntry(data:{
   rarity: 4,
   ownVerb : '',
   symbol: '%',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
 
   descriptions: [
@@ -2119,7 +2180,7 @@ Location.database.newEntry(data:{
   rarity: 4,
   ownVerb : 'run',
   symbol: '%',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'A makeshift wooden stand with a crude sign depicting a sheep selling clothing.'
@@ -2198,7 +2259,7 @@ Location.database.newEntry(data:{
   rarity: 4,
   ownVerb : 'run',
   symbol: 'P',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'A makeshift wooden stand with a crude sign depicting a drake-kin selling potions.'
@@ -2275,7 +2336,7 @@ Location.database.newEntry(data:{
   rarity: 4,
   ownVerb : 'run',
   symbol: '$',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'A surprisingly ornate and refined shopping stand.'
@@ -2365,7 +2426,7 @@ Location.database.newEntry(data:{
   rarity: 1000000000000,
   ownVerb : '',
   symbol: '$',
-  traits: TRAIT.ONE_PER_LANDMARK,
+  traits: TRAIT.ONE_PER_FIELD,
 
   descriptions: [
     'An extremely ornate, large chest. What\'s inside?'

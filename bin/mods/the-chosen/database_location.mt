@@ -22,7 +22,7 @@ return ::{
     
     aggressiveInteractions : [
     ],
-    traits : Location.TRAIT.ONE_PER_LANDMARK | Location.TRAIT.EXIT_HINT,
+    traits : Location.TRAIT.ONE_PER_FIELD | Location.TRAIT.EXIT_HINT,
 
     
     events : {
@@ -56,7 +56,7 @@ return ::{
     aggressiveInteractions : [
     ],
 
-    traits : Location.TRAIT.ONE_PER_LANDMARK,
+    traits : Location.TRAIT.ONE_PER_FIELD,
     
     events : {
       
@@ -96,7 +96,7 @@ return ::{
     rarity: 1000000000000,
     ownVerb : '',
     symbol: '\\',
-    traits : Location.TRAIT.ONE_PER_LANDMARK,
+    traits : Location.TRAIT.ONE_PER_FIELD,
 
     descriptions: [
       "Decrepit stairs",
@@ -127,7 +127,7 @@ return ::{
     rarity: 1,
     ownVerb : 'owned',
     symbol: 'W',
-    traits : Location.TRAIT.ONE_PER_LANDMARK,
+    traits : Location.TRAIT.ONE_PER_FIELD,
 
     descriptions: [
       "What seems to be a stone throne",
@@ -188,7 +188,7 @@ return ::{
     rarity: 1,
     ownVerb : 'owned',
     symbol: 'W',
-    traits : Location.TRAIT.ONE_PER_LANDMARK,
+    traits : Location.TRAIT.ONE_PER_FIELD,
 
     descriptions: [
       "What seems to be a stone throne",
@@ -251,7 +251,7 @@ return ::{
     rarity: 1,
     ownVerb : 'owned',
     symbol: 'W',
-    traits : Location.TRAIT.ONE_PER_LANDMARK,
+    traits : Location.TRAIT.ONE_PER_FIELD,
 
     descriptions: [
       "What seems to be a stone throne",
@@ -315,7 +315,7 @@ return ::{
     rarity: 1000000000000,
     ownVerb : '',
     symbol: '\\',
-    traits : Location.TRAIT.ONE_PER_LANDMARK | Location.TRAIT.EXIT_HINT,
+    traits : Location.TRAIT.ONE_PER_FIELD | Location.TRAIT.EXIT_HINT,
 
     descriptions: [
       "Decrepit stairs",
@@ -345,7 +345,7 @@ return ::{
     rarity: 1000000000000,
     ownVerb : '',
     symbol: ' ',
-    traits : Location.TRAIT.ONE_PER_LANDMARK | Location.TRAIT.ENTRANCE_HINT,
+    traits : Location.TRAIT.ONE_PER_FIELD | Location.TRAIT.ENTRANCE_HINT,
 
     descriptions: [
       "An entrance to a place that seems to welcome you eerily. It makes you feel uneasy.",

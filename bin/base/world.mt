@@ -651,7 +651,6 @@
       field : {
         get ::<- field,
         set ::(value) {
-        
           @:Field = import(module:'base/map/field.mt');
           @:oldField = field;
           if (field != empty && field.base.hasTraits(:Field.TRAIT.EPHEMERAL))

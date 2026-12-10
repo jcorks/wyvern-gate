@@ -33,7 +33,6 @@
 }
 @:canEmit::(event) <- _.events[event] != empty;
 
-
 @:Database = class(
   name : 'Wyvern.Database',
   statics : {
@@ -48,7 +47,9 @@
       foreach(LOOKUP) ::(name, database) {
         database.reset();
       }
-    }
+    },
+    
+
   },
   define:::(this) {
     @items_ = {}

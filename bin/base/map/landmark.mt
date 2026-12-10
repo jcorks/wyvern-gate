@@ -70,7 +70,22 @@ Landmark.database.newEntry(
     legendName : 'Mine',
     fieldID : 'base:mine',
     symbol: 'O',
-    blueprint : import(:'assets/maps/landmarks/town.json'),
+    blueprint : import(:'assets/maps/landmarks/cave.json'),
+    events : {
+    
+    }
+  }
+);
+
+
+Landmark.database.newEntry(
+  data : {
+    name : 'Cave',
+    id: 'base:cave',
+    legendName : 'Cave',
+    fieldID : 'base:cave-start',
+    symbol: 'A',
+    blueprint : import(:'assets/maps/landmarks/cave.json'),
     events : {
     
     }
@@ -85,7 +100,7 @@ Landmark.database.newEntry(
     legendName : 'Wyvern Gate',
     fieldID : 'base:wyvern-gate',
     symbol: '@',
-    blueprint : import(:'assets/maps/landmarks/town.json'),
+    blueprint : import(:'assets/maps/landmarks/cave.json'),
     events : {
       
     }
@@ -270,8 +285,7 @@ Landmark.database.newEntry(
         // makesit so both point to the same landmark field
         portal.portal.addProxy(:p);
         portal.portal.loadField();
-        state.fieldID = island.findLocation(:portal.portal.destinationWorldID).field.worldID;
-
+        state.field = island.findLocation(:portal.portal.destinationWorldID).field;
       }
       
       @:location = Location.new(
@@ -345,7 +359,7 @@ Landmark.database.newEntry(
 
     bounds : empty,
     data : empty,
-    fieldID : -1,
+    field : empty,
     symbol : '',
     legendName : ''
   },
@@ -422,7 +436,7 @@ Landmark.database.newEntry(
       field : {
         get ::{
           when(state.bounds == empty) empty;
-          return world.island.findField(:state.fieldID);
+          return state.field
         }
       },
       symbol : {

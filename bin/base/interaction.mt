@@ -2400,7 +2400,59 @@ Interaction.newEntry(
 )  
 
 
+Interaction.newEntry(
+  data : {
+    name : 'Go Deeper',
+    id :  'base:next-floor-cave',
+    keepInteractionMenu : false,
+    isAvailable ::(location, party) <- true,
+    interact ::(location, party) {
+      
+      if (location.targetField == empty) ::<={
+      
+        if (location.field.floor > 2 && random.flipCoin()) ::<= {
+          @:Field = import(module:'base/map/field.mt');
+          
+          location.targetField = Field.new(
+            island : location.field.island,
+            base:Field.database.find(id:'base:cave-last-floor')
+          );
+          location.targetField.loadContent();
 
+        } else ::<= {
+          @:Field = import(module:'base/map/field.mt');
+          
+          location.targetField = Field.new(
+            island : location.field.island,
+            base:Field.database.find(id:'base:cave'),
+            floorHint:location.field.floor+1
+          )
+          location.targetField.loadContent();
+          
+          location.targetField.name = 'Cave ('+location.targetField.floor+'F)';
+        }
+
+        location.targetFieldEntry = location.targetField.getRandomEmptyPosition();      
+      }
+
+      windowEvent.queueMessage(
+        text:'The party goes deeper within...'
+      );
+      
+      windowEvent.queueCustom(
+        onEnter:: {
+          @:instance = import(module:'base/instance.mt');
+          location.targetField.visit();
+          location.targetField.map.setPointer(
+            x:location.targetFieldEntry.x,
+            y:location.targetFieldEntry.y
+          );
+          location.targetField.travel();
+        }
+      )
+    },
+  }
+)  
 
 
 Interaction.newEntry(

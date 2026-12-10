@@ -23,6 +23,11 @@
   'c', 'd', 'e', 'f'
 ]
 
+
+
+
+
+
 return class(
   name : 'Wyvern.random',
   
@@ -251,10 +256,168 @@ return class(
     }
 
     mt.init(string:'' + Number.random() + '' + Number.random() + '' + Number.random());
+
+    @:QuotaType = Object.newType(name:'Wyvern.Random.Quota');
+    @:Quota = {
+      type : QuotaType,
+      // Creates a Random Quota object. This is used to consistently 
+      // generate dynamic lists of items (usually IDs) based on 
+      // generally-used criteria. 
+      //
+      // NOTE: only a subset of these parameters will be used at a given 
+      // time, as many of them approach the same concepts but with different 
+      // options. Generating random quotas with conflicting parameters 
+      // will throw an error though, so try not to worry too much
+      //
+      // NOTE2: Repeats are inherently allowed.
+      //
+      // min => Number : Minimum objects to include in the quota list. 
+      //                 Cannot be used if counts is non-empty
+
+      // max => Number : Maximum objects to include in the quota list. 
+      //                 Cannot be used if counts is non-empty.
+      //                 If the properties specified would result in a count 
+      //                 larger than max, the output is shrunk to max max.
+
+      // quotas => Object : An array of Numbers. When generating a quota list, a random value is picked from this list 
+      //                    representing the number of items in the quota list. Throws an error if this is non-empty 
+      //                    and min/max is non-empty. If the properties specified would 
+      //                    result in a count larger than the select count, the output 
+      //                    is shrunk.
+
+      // required => Object : An array of items. When present, these are ALWAYS included first. If neither
+      //                      min/max nor quotas are specified, but this is, this is 
+      //                      returned as the generated list. A chosen quota may truncate this list
+      //                      if its smaller than the required list.
+      
+      // possible => Object : An array of weighted items 
+      //                      {item: quota-data-here, rarity: Number}. 
+      //                      random.pickArrayItem() will be used to select from this list
+      //                      if it is present. Cannot be specified with overrideFill.
+      //                      If `possible` is not present, the fillMissing parameter 
+      //                      in generateListFromRandomQuota() (or overrideFill, see overrideFill) 
+      //                      will generate the remaining items.
+      
+      // overrideFill => Function : A function (returns an item, takes nothing) 
+      //                            When `possible` is empty, this function returns 
+      //                            the remaining items needed to fill the quota.
+      //                            Note that this overrides fillMissing if present.
+
+      // uniqueFill => Boolean : Whether filling from overrideFill, possible, or 
+      //                         fillMissing, they should only allow one of each kind of entry.
+      //                         Note that this can distort the weighted random entries 
+      //                         when pulling from `possible`
+      create ::(min, max, quotas, required, possible, overrideFill, uniqueFill) {        
+        // check errors.
+        if (min == empty && max != empty ||
+            min != empty && max == empty)
+          error(:'min or max was specified without the other! Both need to be present to be used.')
+        else if (min != empty && max != empty) {
+          min => Number
+          max => Number
+          
+          if (required != empty && required->size > max)
+            error(:'Max size specified, but required list is greater than max size!');
+        }
+        
+           
+        if (quotas != empty && (max != empty)) 
+          error(:'min and max were specified, but so was quotas! Only one at a time can be used')
+        else if (quotas != empty)
+          quotas => Object
+          
+        
+
+        if (possible != empty) {
+          possible => Object 
+          if (possible->size == 0)
+            error(:'possible was specified, but is of size 0!');
+        }
+          
+        if (possible != empty && overrideFill != empty)
+          error(:'overrideFill cant be specified if possible is specified!');
+          
+        @:o = Object.instantiate(:QuotaType);
+        o.min = min;
+        o.max = max;
+        o.quotas = quotas 
+        o.required = required
+        o.possible = possible 
+        o.overrideFill = overrideFill;
+        o.uniqueFill = if (uniqueFill == empty) false else uniqueFill;
+        return o;
+      },
+
+      type : QuotaType,
+      
+      // given a random quota, generates a list. See RandomQuota.create() 
+      // fillMissing is an optional parameter that will fill the remaining items 
+      // if the output list is smaller than the required size generated for  
+      // the quota. NOTE: overrideFill supercedes fillMissing.
+      //
+      // If the output list is an insufficient size, an error is thrown.
+      generateList::(
+        quota => QuotaType,
+        fillMissing,
+        uniqueFill
+      ) {
+        @size = if (quota.min != empty) 
+          this.integer(from:quota.min, to:quota.max)
+        else if (quota.quotas != empty)
+          this.pickArrayItem(:quota.quotas)
+        else if (quota.required != empty)
+          quota.required->size 
+        else
+          0
+
+        when(size == 0) [];
+        
+        @:list = 
+          if (quota.required != empty)
+            [...quota.required]
+          else 
+            [] 
+        
+        if (quota.possible != empty) {
+          @:possible = [...quota.possible]
+          
+          for(list->size, size) ::(i) {
+            @:pick = this.pickArrayItemWeighted(:possible);
+            list->push(:pick.value);
+            if (quota.uniqueFill) {
+              possible->remove(key:possible->findIndex(:pick));
+            }
+          }
+        } else {
+          if (quota.overrideFill)
+            fillMissing = quota.overrideFill
+
+
+          if (fillMissing != empty) {
+            for(list->size, size) ::(i) {
+              list->push(:fillMissing());
+            }        
+          }
+        }
+        
+        if (list->size < size)
+          error(:'Insufficient settings to fill quota request! Check your possible vs overrideFill vs fillMissing settings.');
+        
+        if (list->size > size)
+          list->setSize(:size);
+        return list;
+      }
+    }
+
+
   
     this.interface = {
       seed ::(string) {
         mt.init(:string);
+      },
+      
+      Quota : {
+        get ::<- Quota
       },
     
       integer::(from, to) {

@@ -92,21 +92,12 @@
 Island.database.newEntry(
   data : {
     id : 'base:none',
-    requiredLandmarks : [
-    ],
-    possibleLandmarks : [
-      
-    ],
-    minAdditionalFieldCount : 0,
-    maxAdditionalFieldCount : 0,
+    landmarks : random.Quota.create(),
+    events : random.Quota.create(),
+    biomes : random.Quota.create(),
+    
     minSize : 1,//80,
     maxSize : 1, //130,
-    events : [
-      
-    ],
-    possibleBiomes : [
-      '╿', '.', '^', ',', 'Y'
-    ],
     traits : TRAIT.SPECIAL | TRAIT.EMPTY,
     
     overrideSpecies : empty,
@@ -120,42 +111,43 @@ Island.database.newEntry(
 Island.database.newEntry(
   data : {
     id : 'base:starting-island',
-    requiredLandmarks : [
-      'base:town-start',
-      'base:wyvern-gate',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-      'base:mine',
-
-    ],
-    possibleLandmarks : [
-      
-    ],
-    minAdditionalFieldCount : 0,
-    maxAdditionalFieldCount : 0,
+    
+    landmarks : random.Quota.create(
+      required : [
+        'base:town-start',
+        'base:wyvern-gate',
+        'base:cave',
+        'base:cave',
+        'base:cave',
+        'base:cave',
+        'base:cave',
+        'base:mine',
+        'base:mine',
+      ]
+    ),
+    
+    events : random.Quota.create(
+      required : [
+        'base:bbq',
+        'base:weather:1',
+        'base:camp-out',
+        'base:encounter:normal'      
+      ]
+    ),
+    
+    
+    biomes : random.Quota.create(
+      required : [
+        'base:plains',
+        'base:forest',
+        'base:wildflower',
+        'base:mountains',
+        'base:thick-forest',
+        //'╿', '.', '^', ',', 'Y'
+      ]
+    ),
     minSize : 40,//80,
     maxSize : 60, //130,
-    events : [
-      'base:bbq',
-      'base:weather:1',
-      'base:camp-out',
-      'base:encounter:normal'      
-    ],
-    possibleBiomes : [
-      'base:plains',
-      'base:forest',
-      'base:wildflower',
-      'base:mountains',
-      'base:thick-forest',
-      //'╿', '.', '^', ',', 'Y'
-    ],
     traits : TRAIT.DIVERSE | TRAIT.SPECIAL,
     
     overrideSpecies : empty,
@@ -169,41 +161,52 @@ Island.database.newEntry(
 Island.database.newEntry(
   data : {
     id : 'base:normal-island',
-    requiredLandmarks : [
-      'base:wyvern-gate',
-      'base:lost-shrine',
-      'base:city',
-      'base:mine',
-    ],
-    possibleLandmarks : [
-      'base:town',
-      'base:forest',
-      'base:villa',
-      'base:mine',
-      'base:village',
-    ],
-    minAdditionalFieldCount : 1,
-    maxAdditionalFieldCount : 3,
+    landmarks : random.Quota.create(
+      min: 6,
+      max : 10,
+      required : [
+        'base:wyvern-gate',
+        'base:lost-shrine',
+        'base:mine',
+      ],
+
+      possible : [
+        {value:'base:city', rarity: 30},
+        {value:'base:town', rarity: 10},
+        {value:'base:forest', rarity: 20},
+        {value:'base:villa', rarity: 40},
+        {value:'base:mine', rarity: 20},
+        {value:'base:cave', rarity: 10},
+        {value:'base:village', rarity: 50}
+      ]
+    ),
+    
+    events : random.Quota.create(
+      required : [
+        'base:bbq',
+        'base:weather:1',
+        'base:camp-out',
+        'base:encounter:normal'
+      ]
+    ),
+    
+    biomes : random.Quota.create(
+      required : [
+        'base:plains',
+        'base:forest',
+        'base:wildflower',
+        'base:mountains',
+        'base:thick-forest'
+
+        //'╿', '.', '^', ',',
+        //')', '(', ']', ']', '/',
+        //'+', '~', '=', '|', '>',
+        //'<', '*', '%', '-', '_'
+      ]
+    ),
+
     minSize : 30,//80,
     maxSize : 130, //130,
-    events : [
-      'base:bbq',
-      'base:weather:1',
-      'base:camp-out',
-      'base:encounter:normal'
-    ],
-    possibleBiomes : [
-      'base:plains',
-      'base:forest',
-      'base:wildflower',
-      'base:mountains',
-      'base:thick-forest'
-
-      //'╿', '.', '^', ',',
-      //')', '(', ']', ']', '/',
-      //'+', '~', '=', '|', '>',
-      //'<', '*', '%', '-', '_'
-    ],    
     traits : 0,
     overrideSpecies : empty,
     overrideNativeCreatures : empty,
@@ -308,21 +311,21 @@ Island.database.newEntry(
     // controller of the midmap
     midmap : empty,
     
-    // 
+    // List of biome IDs
+    biomes : empty
   },
   
   database : Database.new(
     name : 'Wyvern.Island.Base',
     attributes : {
       id : String,
-      requiredLandmarks : Object,
-      possibleLandmarks : Object,
-      minAdditionalFieldCount : Number,
-      maxAdditionalFieldCount : Number,
+      
+      landmarks : random.Quota.type,
+      events : random.Quota.type,
+      biomes : random.Quota.type,
+      
       minSize : Number,
       maxSize : Number,
-      events : Object,
-      possibleBiomes : Object,
       
       overrideSpecies : Nullable,
       overrideNativeCreatures : Nullable,
@@ -620,7 +623,7 @@ Island.database.newEntry(
           state.base = base;
           state.name = NameGen.island();
           state.level = 0;
-          state.possibleEvents = if (possibleEventsHint) possibleEventsHint else [...base.events];
+          state.possibleEvents = if (possibleEventsHint) possibleEventsHint else random.Quota.generateList(quota:base.events)
           state.encounterRate = random.number();
           state.sizeW  = sizeW;
           state.sizeH  = sizeH;
@@ -707,14 +710,10 @@ Island.database.newEntry(
         @:baseOnDone = ::{
           state.map.title = '';
 
-          foreach(base.requiredLandmarks) ::(i, fieldName) {
-            this.addLandmark(
-              landmark: Landmark.new(parent:this, base:Landmark.database.find(id:fieldName))
-            )          
-          }
 
-          for(0, random.integer(from:base.minAdditionalFieldCount, to:base.maxAdditionalFieldCount)) ::(i) {
-            @:fieldName = random.pickArrayItem(:base.possibleLandmarks);
+          
+
+          foreach(random.Quota.generateList(quota:base.landmarks)) ::(i, fieldName) {
             this.addLandmark(
               landmark: Landmark.new(parent:this, base:Landmark.database.find(id:fieldName))
             )          
@@ -744,18 +743,21 @@ Island.database.newEntry(
         }
         
         @:BiomeCell = import(:'base/map/biomecell.mt');
+        state.biomes = random.Quota.generateList(quota:base.biomes);
         LargeMap.create(
           parent:this, 
           sizeW:state.sizeW, 
           sizeH:state.sizeH, 
           // TODO use actual symbols eventually
-          symbols:(base.possibleBiomes)->map(::(value) <- BiomeCell.find(:value).overworldSymbol),
+          symbols:(state.biomes)->map(::(value) <- BiomeCell.find(:value).overworldSymbol),
           onDone ::(map) {
             state.map = map;
             // connect all known fields
             baseOnDone();
           }
         );
+        
+        
 
 
 
@@ -771,7 +773,6 @@ Island.database.newEntry(
       },
       load ::(serialized) {
         @:world = import(module:'base/world.mt');
-        breakpoint();
         fields = [];
         state.load(parent:this, serialized);
       },
@@ -951,7 +952,7 @@ Island.database.newEntry(
             )
 
 
-        @:ns = state.map.addScenerySymbol(:' ');
+        @:ns = state.map.addScenerySymbol(:'`');
         for(loc.y-1, loc.y+2) ::(y) {
           for(loc.x-1, loc.x+2) ::(x) {
             state.map.setSceneryIndex(x, y, symbol:ns);
@@ -1123,21 +1124,7 @@ Island.database.newEntry(
         get ::<- state
       },
 
-      // enters the travel ui state, bringing the user to the 
-      // interactive travel menu for this island.
-      // This also removes any existing travel menu for and up to 
-      // this one.
-      //
-      // onLoad is called within the "loading spot" of the transition 
-      //
-      // onReady is called in a queued event RIGHT before 
-      // the cursorMove event for the travel.
-      //
-      // startAnimationRenderable is a renderable that will be used 
-      // for the starting visual for the transition animation.
-      //
-      // skipAnimation is whether to skip the transition from the travel
-      travel ::(onLoad, onReady, startAnimationRenderable, skipAnimation) {  
+      travelOverworld ::(onLoad, onReady, startAnimationRenderable, skipAnimation) {  
         if (windowEvent.autoSkipAnimations)
           skipAnimation = true    
 
@@ -1372,7 +1359,7 @@ Island.database.newEntry(
         @:BiomeCell = import(:'base/map/biomecell.mt');
         @:ch = state.map.sceneryAt(x, y);
         return ::?{
-          foreach(state.base.possibleBiomes) ::(k, v) {
+          foreach(state.biomes) ::(k, v) {
             @:biome = BiomeCell.find(id:v);
             if (biome.overworldSymbol == ch)
               send(:biome);
@@ -1385,6 +1372,8 @@ Island.database.newEntry(
             'base:sky-3',
             'base:sky-2',
             'base:sky-1',
+            'base:cliff',
+            'base:clearing'
           ]) ::(k, v) {
             @:biome = BiomeCell.find(id:v);
             if (biome.overworldSymbol == ch)
@@ -1428,7 +1417,23 @@ Island.database.newEntry(
           }
         }
       },
-      travelMidworld ::{
+
+      // enters the travel ui state, bringing the user to the 
+      // interactive travel menu for this island.
+      // This also removes any existing travel menu for and up to 
+      // this one.
+      //
+      // onLoad is called within the "loading spot" of the transition 
+      //
+      // onReady is called in a queued event RIGHT before 
+      // the cursorMove event for the travel.
+      //
+      // startAnimationRenderable is a renderable that will be used 
+      // for the starting visual for the transition animation.
+      //
+      // skipAnimation is whether to skip the transition from the travel
+
+      travel ::(onLoad, onReady, skipAnimation, startAnimationRenderable){
         @:world = import(module:'base/world.mt');
         world.field = state.midmap;  
 
@@ -1437,20 +1442,14 @@ Island.database.newEntry(
           x:state.map.pointerX*(Map.CHUNK_SIZE) + (Map.CHUNK_SIZE/2)->floor,
           y:state.map.pointerY*(Map.CHUNK_SIZE) + (Map.CHUNK_SIZE/2)->floor
         );
-        
+        @underFoot;
+        @:hud = import(module:'core/graphics/hud.mt');
         @:showOverworld ::{
           state.map.setPointer(
             x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
             y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
           );
 
-          @:underFoot = island.map.getNamedItemsUnderPointerRadius(radius:5);
-          
-          foreach(underFoot)::(i, arr) {
-            arr.data.field.discover();
-            island.map.discover(data:arr.data);                      
-          }
-          @:underunderFoot = island.map.getNamedItemsUnderPointer();
 
           windowEvent.queueCursorMove(
             leftWeight: 1,
@@ -1498,7 +1497,28 @@ Island.database.newEntry(
           );        
         }
         
-        state.map.unobscureRadius(x:state.map.pointerX, y:state.map.pointerY, radius:3);
+        state.map.unobscureRadius(x:state.map.pointerX, y:state.map.pointerY, radius:5);
+
+
+        if (skipAnimation != true)
+          windowEvent.queueTransition(
+            kind:windowEvent.TRANSITION.FADE_TO_BLACK, 
+            renderableStart: if (startAnimationRenderable == empty) empty else ({
+              render :: {
+                startAnimationRenderable.render();
+              }
+            }),
+            renderableMiddle: {
+              render :: {
+                if (onLoad != empty) onLoad(field:this.midmap);
+                this.midmap.map.render();
+              }
+            }
+          )
+        else
+          if (onLoad != empty) onLoad(field:this.midmap);
+
+
         windowEvent.queueCursorMove(
           leftWeight: 1,
           topWeight: 1,
@@ -1509,8 +1529,38 @@ Island.database.newEntry(
           
           renderable : {
             render ::{
-              this.visit();
+              if (onReady != empty) {
+                onReady();
+                onReady = empty;
+              } 
               state.midmap.map.render();
+              hud.render(island);
+              when(underFoot == empty || underFoot->size == 0) empty;
+
+
+              
+              @:lines = [];
+              foreach(underFoot)::(i, arr) {
+
+
+                lines->push(value:arr.data.field.name);
+
+                //island.map.setPointer(
+                //  x: arr.x,
+                //  y: arr.y
+                //);
+              
+              }
+              
+              
+              
+              canvas.renderTextFrameGeneral(
+                title: 'Nearby:',
+                topWeight : 1,
+                leftWeight : 1,
+                lines
+              );
+
             }
           },
           onMove ::(choice) {
@@ -1529,6 +1579,18 @@ Island.database.newEntry(
               state.map.unobscureRadius(x:xNext, y:yNext, radius:5);
 
             state.midmap.step();
+
+
+            state.map.setPointer(
+              x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
+              y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
+            );
+            underFoot = island.map.getNamedItemsUnderPointerRadius(radius:5);
+            
+            foreach(underFoot)::(i, arr) {
+              arr.data.field.discover();
+              island.map.discover(data:arr.data);                      
+            }
 
 
           }

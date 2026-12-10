@@ -23,7 +23,10 @@
     
     // If this portal is a proxy, this is the location worldID of the 
     // portal its a proxy for.
-    proxyTarget : -1
+    proxyTarget : -1,
+    
+    // field pointed to. only set by non-proxy
+    field : empty
     
   },
   define::(this, state) {
@@ -70,11 +73,14 @@
         }
       
       
-      
+
+        // creator holds it.      
         @:field = Field.new(
           data : location.data.data,
           base : Field.database.find(:state.id)
         );  
+        state.field = field;
+
         targetField = field;
       }
     }

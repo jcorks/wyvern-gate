@@ -137,7 +137,7 @@
   
   STRUCTURE_RESIDENTIAL : 512,
   STRUCTURE_BUSINESS : 1024,
-  STRUCTURE_UTILITY : 2048,
+  STRUCTURE_UTILITY : 2048
 
 }
 
@@ -153,19 +153,13 @@ Field.database.newEntry(
     name: 'MidmapField',
     id: 'base:midmap-field',
     symbol : ' ',
-    minObjects : 0,
-    maxObjects : 0,
-    eventCounts : [0],
+    
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
     eventPreference : FieldEvent.KIND.HOSTILE,
     fieldType : TYPE.CUSTOM,
     traits : 
       TRAIT.CAN_SAVE,
-
-    requiredEvents : [],
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
     mapHint : {
       roomSize: 20
     },
@@ -182,9 +176,51 @@ Field.database.newEntry(
     name: 'Town',
     id: 'base:town',
     symbol : '#',
-    minObjects : 7,
-    maxObjects : 15,
-    eventCounts : [0, 1, 2, 3],
+    
+    objects : random.Quota.create(
+      min : 7,
+      max : 15,
+      possible : [
+        {
+          value:{
+            name : 'Home',
+            symbol: ' ',
+            id:'base:home-inside'
+          },
+          rarity:20
+        }
+      ],
+      required : [
+        {
+          name : 'Shop',
+          symbol: '$',
+          id: 'base:shop-inside'
+        },
+        {
+          name : 'Tavern',
+          symbol: '&',
+          id: 'base:tavern-inside'
+        },
+        {
+          name : 'Blacksmith',
+          symbol: '/',
+          id: 'base:blacksmith-inside'
+        },
+
+        /*    
+        {id:'base:arts-tecker'},
+        {id:'base:school'},
+        {id:'base:tavern'},
+        {id:'base:blacksmith'},
+        {id:'base:inn'}      
+        */
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(
+      quotas : [0, 1, 2, 3]
+    ),
+    
     eventPreference : FieldEvent.KIND.PEACEFUL,
     fieldType : TYPE.STRUCTURE,
     traits : 
@@ -192,40 +228,7 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.PEACEFUL,
 
-    requiredEvents : [],
-    possibleObjects : [
-      {
-        name : 'Home',
-        symbol: ' ',
-        id:'base:home-inside', rarity:20
-      },
-      //{id:'guild', rarity: 25}
-    ],
-    requiredObjects : [
-      {
-        name : 'Shop',
-        symbol: '$',
-        id: 'base:shop-inside'
-      },
-      {
-        name : 'Tavern',
-        symbol: '&',
-        id: 'base:tavern-inside'
-      },
-      {
-        name : 'Blacksmith',
-        symbol: '/',
-        id: 'base:blacksmith-inside'
-      },
 
-      /*    
-      {id:'base:arts-tecker'},
-      {id:'base:school'},
-      {id:'base:tavern'},
-      {id:'base:blacksmith'},
-      {id:'base:inn'}      
-      */
-    ],
     mapHint : {
       roomSize: 30,
       roomAreaSize: 7,
@@ -250,10 +253,61 @@ Field.database.newEntry(
     name: 'Home Town',
     id: 'base:town-start',
     symbol : '#',
-    minObjects : 4,
-    maxObjects : 6,
-    eventCounts : [0, 1, 2, 3],
+    
+    objects : random.Quota.create(
+      min : 4,
+      max : 6,
+      possible : [
+        {
+          value: {
+            name : 'Home',
+            symbol: ' ',
+            id:'base:home-inside'
+          }, 
+          rarity:20
+        }
+        //{id:'guild', rarity: 25}
+      ],
+      required : [
+        {
+          name : 'Your Home',
+          symbol: ' ',
+          id:'base:home-inside-start', rarity:20
+        },
 
+        {
+          name : 'Shop',
+          symbol: '$',
+          id: 'base:shop-inside'
+        },
+
+
+        {
+          name : 'Tavern',
+          symbol: '&',
+          id: 'base:tavern-inside'
+        },
+        {
+          name : 'Blacksmith',
+          symbol: '/',
+          id: 'base:blacksmith-inside'
+        }
+
+
+        /*    
+        {id:'base:arts-tecker'},
+        {id:'base:school'},
+        {id:'base:tavern'},
+        {id:'base:blacksmith'},
+        {id:'base:inn'}      
+        */
+      ]
+
+
+    ),
+    
+    
+    fieldEvents : random.Quota.create(),
     eventPreference : FieldEvent.KIND.PEACEFUL,
     fieldType : TYPE.STRUCTURE,
     traits : 
@@ -261,49 +315,6 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.PEACEFUL,
 
-    requiredEvents : [],
-    possibleObjects : [
-      {
-        name : 'Home',
-        symbol: ' ',
-        id:'base:home-inside', rarity:20
-      },
-      //{id:'guild', rarity: 25}
-    ],
-    requiredObjects : [
-      {
-        name : 'Your Home',
-        symbol: ' ',
-        id:'base:home-inside-start', rarity:20
-      },
-
-      {
-        name : 'Shop',
-        symbol: '$',
-        id: 'base:shop-inside'
-      },
-
-
-      {
-        name : 'Tavern',
-        symbol: '&',
-        id: 'base:tavern-inside'
-      },
-      {
-        name : 'Blacksmith',
-        symbol: '/',
-        id: 'base:blacksmith-inside'
-      }
-
-
-      /*    
-      {id:'base:arts-tecker'},
-      {id:'base:school'},
-      {id:'base:tavern'},
-      {id:'base:blacksmith'},
-      {id:'base:inn'}      
-      */
-    ],
     mapHint : {
       roomSize: 30,
       roomAreaSize: 7,
@@ -328,9 +339,8 @@ Field.database.newEntry(
     name: '',
     id: 'base:none',
     symbol : ' ',
-    minObjects : 7,
-    maxObjects : 15,
-    eventCounts : [0],
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
     eventPreference : FieldEvent.KIND.PEACEFUL,
     fieldType : TYPE.STRUCTURE,
     traits : 
@@ -339,11 +349,6 @@ Field.database.newEntry(
       TRAIT.PEACEFUL | 
       TRAIT.UNIQUE,
 
-    requiredEvents : [],
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
     mapHint : {
       roomSize: 30,
       roomAreaSize: 7,
@@ -364,69 +369,73 @@ Field.database.newEntry(
     name: 'City',
     id: 'base:city',
     symbol : '|',
-    minObjects : 12,
-    maxObjects : 17,
+    objects : random.Quota.create(
+      min : 12,
+      max : 17,
+      possible : [
+        {
+          value: {
+            name : 'Home',
+            symbol: ' ',
+            id:'base:home-inside', 
+          },
+          rarity:20
+        }
+        //{id:'inn', rarity: 3},
+        //{id:'guild', rarity: 25}
+        //{id:'tavern', rarity: 100}
+        //{id:'school', rarity: 7}
+      ],
+      required: [
+        {
+          name : 'Shop',
+          symbol: '$',
+          id: 'base:shop-inside'
+        },
+        {
+          name : 'Shop',
+          symbol: '$',
+          id: 'base:shop-inside'
+        },
+        {
+          name : 'Shop',
+          symbol: '$',
+          id: 'base:shop-inside'
+        },            
+        {
+          name : 'Tavern',
+          symbol: '&',
+          id: 'base:tavern-inside'
+        },
+        {
+          name : 'Blacksmith',
+          symbol: '/',
+          id: 'base:blacksmith-inside'
+        }
+
+
+
+        /*
+        'base:auction-house',
+        'base:arts-tecker',
+        'base:tavern',
+        'base:arena',
+        'base:inn',
+        'base:school',
+        'base:school',
+        'base:blacksmith'      
+        */
+      ]
+    ),
+    fieldEvents : random.Quota.create(),
     traits : 
       TRAIT.PEACEFUL |
       TRAIT.GUARDED |
       TRAIT.CAN_SAVE,
-    eventCounts : [2, 3, 4, 5],
-
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
     fieldType : TYPE.STRUCTURE,
-    requiredEvents : [],
-    possibleObjects : [
-      {
-        name : 'Home',
-        symbol: ' ',
-        id:'base:home-inside', rarity:20
-      },
-      //{id:'inn', rarity: 3},
-      //{id:'guild', rarity: 25}
-      //{id:'tavern', rarity: 100}
-      //{id:'school', rarity: 7}
-    ],
-    requiredObjects : [
-      {
-        name : 'Shop',
-        symbol: '$',
-        id: 'base:shop-inside'
-      },
-      {
-        name : 'Shop',
-        symbol: '$',
-        id: 'base:shop-inside'
-      },
-      {
-        name : 'Shop',
-        symbol: '$',
-        id: 'base:shop-inside'
-      },            
-      {
-        name : 'Tavern',
-        symbol: '&',
-        id: 'base:tavern-inside'
-      },
-      {
-        name : 'Blacksmith',
-        symbol: '/',
-        id: 'base:blacksmith-inside'
-      }
 
-
-
-      /*
-      'base:auction-house',
-      'base:arts-tecker',
-      'base:tavern',
-      'base:arena',
-      'base:inn',
-      'base:school',
-      'base:school',
-      'base:blacksmith'      
-      */
-    ],
     mapHint : {
       roomSize: 30,
       roomAreaSize: 5,
@@ -448,9 +457,28 @@ Field.database.newEntry(
     name: 'Mine',
     id: 'base:mine',
     symbol : 'O',
-    minObjects : 10,
-    maxObjects : 15,
-    eventCounts : [1],
+    
+    objects : random.Quota.create(
+      min : 10,
+      max : 15,
+      possible : [
+        {value:{id:'base:ore-vein'}, rarity: 1},
+      ],
+      required : [
+        {id:'base:ore-vein'},
+        {id:'base:smelter'},
+        {
+          id:'base:portal',
+          overrideSymbol : '=',
+          data : {
+            linkedPortalID : 'landmark-portal'
+          }
+        }
+      ]
+
+    ),
+    
+    fieldEvents : random.Quota.create(),
     eventPreference : FieldEvent.KIND.HOSTILE,
 
     traits : 
@@ -458,22 +486,97 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE,
 
     fieldType : TYPE.DUNGEON,
-    requiredEvents : [],
-    possibleObjects : [
-      {id:'base:ore-vein', rarity: 1},
-    ],
-    requiredObjects : [
-      {id:'base:ore-vein'},
-      {id:'base:smelter'},
-      {
-        id:'base:portal',
-        data : {
-          linkedPortalID : 'landmark-portal'
-        }
-      }
-    ],
     mapHint : {
       roomSize: 15,
+      roomAreaSize: 5,
+      roomAreaSizeLarge: 10,
+      emptyAreaCount: 15
+    },
+    events : {}
+    
+  }
+)
+
+
+
+Field.database.newEntry(
+  data: {
+    name: 'Cave',
+    id: 'base:cave-start',
+    symbol : 'A',
+    objects : random.Quota.create(
+      min : 3,
+      max : 6,
+      possible : [
+        {value:{id:'base:item'}, rarity: 1},
+      ],
+      required : [
+        {id:'base:item'},
+        {id:'base:cave-hole'},
+
+        {
+          id:'base:portal',
+          overrideSymbol : '=',
+          data : {
+            linkedPortalID : 'landmark-portal'
+          }
+        }
+      ]
+    ),
+    fieldEvents : random.Quota.create(),
+    eventPreference : FieldEvent.KIND.HOSTILE,
+
+    traits : 0,
+
+    fieldType : TYPE.DUNGEON,
+    
+    mapHint : {
+      roomSize: 35,
+      roomAreaSize: 5,
+      roomAreaSizeLarge: 10,
+      emptyAreaCount: 15
+    },
+    events : {}
+    
+  }
+)
+
+
+
+Field.database.newEntry(
+  data: {
+    name: 'Cave',
+    id: 'base:cave',
+    symbol : 'A',
+    objects : random.Quota.create(
+      min : 2,
+      max : 5,
+      possible : [
+        {value:{id:'base:item'}, rarity: 1},
+      ],
+      required : [
+        {id:'base:item'},
+        {id:'base:cave-hole'},
+
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(
+      quotas : [1, 1, 1, 2],
+      required : [
+        'base:creature-encounters',
+      ],
+      possible : [
+        {value:'base:dungeon-encounters', rarity: 1}
+      ]
+    ),
+    eventPreference : FieldEvent.KIND.HOSTILE,
+
+    traits : 0,
+
+    fieldType : TYPE.DUNGEON,
+    mapHint : {
+      roomSize: 35,
       roomAreaSize: 5,
       roomAreaSizeLarge: 10,
       emptyAreaCount: 15
@@ -489,9 +592,21 @@ Field.database.newEntry(
     name: 'Wyvern Gate',
     id: 'base:wyvern-gate',
     symbol : '@',
-    minObjects : 4,
-    maxObjects : 10,
-    eventCounts : [0],
+    
+    objects : random.Quota.create(
+      required : [
+        {id:'base:gate'},
+        {
+          id:'base:portal',
+          overrideSymbol : '=',
+          data : {
+            linkedPortalID : 'landmark-portal'
+          }
+        }
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(),
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
     traits : 
@@ -500,19 +615,6 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE,
 
     fieldType : TYPE.DUNGEON,
-    requiredEvents : [],
-    possibleObjects : [
-
-    ],
-    requiredObjects : [
-      {id:'base:gate'},
-      {
-        id:'base:portal',
-        data : {
-          linkedPortalID : 'landmark-portal'
-        }
-      }
-    ],
     
     mapHint : {
       roomSize: 25,
@@ -532,41 +634,44 @@ Field.database.newEntry(
     name: 'Mysterious Shrine',
     id: 'base:mysterious-shrine',
     symbol : 'M',
-    minObjects : 0,
-    maxObjects : 4,
+    
+    objects : random.Quota.create(
+      min : 6,
+      max : 10,
+      required : [
+        {id:'base:stairs-down'},
+        {id:'base:stairs-down'},
+        {id:'base:enchantment-stand'},
+        {id:'base:item'},
+        {id:'base:item'},
+        {id:'base:warp-point'},
+      ],
+      possible : [
+        {value:{id: 'base:fountain'}, rarity:18},
+        {value:{id: 'base:potion-shop'}, rarity: 25},
+        {value:{id: 'base:wyvern-statue'}, rarity: 50},
+        {value:{id: 'base:small-chest'}, rarity: 30},
+        {value:{id: 'base:locked-chest'}, rarity: 40},
+        {value:{id: 'base:magic-chest'}, rarity: 15},
+
+        {value:{id: 'base:healing-circle'}, rarity:35},
+
+        {value:{id: 'base:clothing-shop'}, rarity: 100},
+        {value:{id: 'base:fancy-shop'}, rarity: 50}
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(
+      quotas : [1, 2, 3, 4]
+    ),
+    
     traits : 
       TRAIT.UNIQUE |
       TRAIT.POINT_OF_NO_RETURN |
       TRAIT.EPHEMERAL,
-    eventCounts : [1, 2, 4, 3],
     eventPreference : FieldEvent.KIND.HOSTILE,
 
     fieldType : TYPE.DUNGEON,
-    requiredEvents : [
-    ],
-    possibleObjects : [
-//          {id: 'Stairs Down', rarity:1},
-      {id: 'base:fountain', rarity:18},
-      {id: 'base:potion-shop', rarity: 25},
-      {id: 'base:wyvern-statue', rarity: 50},
-      {id: 'base:small-chest', rarity: 30},
-      {id: 'base:locked-chest', rarity: 40},
-      {id: 'base:magic-chest', rarity: 15},
-
-      {id: 'base:healing-circle', rarity:35},
-
-      {id: 'base:clothing-shop', rarity: 100},
-      {id: 'base:fancy-shop', rarity: 50}
-
-    ],
-    requiredObjects : [
-      {id:'base:stairs-down'},
-      {id:'base:stairs-down'},
-      {id:'base:enchantment-stand'},
-      {id:'base:item'},
-      {id:'base:item'},
-      {id:'base:warp-point'},
-    ],
     mapHint:{
       layoutType: DungeonMap.LAYOUT_EPSILON
     },
@@ -594,41 +699,46 @@ Field.database.newEntry(
     name: 'Lost Shrine',
     id: 'base:lost-shrine',
     symbol : 'M',
-    minObjects : 2,
-    maxObjects : 4,
+    objects : random.Quota.create(
+      min: 4,
+      max: 6,
+      possible : [
+  //          {id: 'Stairs Down', rarity:1},
+        {value:{id: 'base:fountain'}, rarity:18},
+        {value:{id: 'base:potion-shop'}, rarity: 25},
+        {value:{id: 'base:wyvern-statue'}, rarity: 60},
+        {value:{id: 'base:locked-chest'}, rarity: 40},
+        {value:{id: 'base:locked-chest'}, rarity: 40},
+        {value:{id: 'base:magic-chest'}, rarity: 50},
+        {value:{id: 'base:enchantment-stand'}, rarity: 15},
+
+        {value:{id: 'base:healing-circle'}, rarity:35},
+
+        {value:{id: 'base:clothing-shop'}, rarity: 100},
+        {value:{id: 'base:fancy-shop'}, rarity: 50}
+
+      ],
+      required : [
+        {id: 'base:stairs-down'},
+        {id: 'base:item'},
+        {id: 'base:item'},
+        {id: 'base:warp-point'}
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(
+      quotas : [0, 1, 2, 3, 6]
+    ),    
+    
     traits :
       TRAIT.UNIQUE |
       TRAIT.POINT_OF_NO_RETURN |
       TRAIT.EPHEMERAL,
-    eventCounts : [0, 1, 2, 3, 6],
 
     eventPreference : FieldEvent.KIND.HOSTILE,
 
     fieldType : TYPE.DUNGEON,
-    requiredEvents : [
-    ],
-    possibleObjects : [
-//          {id: 'Stairs Down', rarity:1},
-      {id: 'base:fountain', rarity:18},
-      {id: 'base:potion-shop', rarity: 25},
-      {id: 'base:wyvern-statue', rarity: 60},
-      {id: 'base:locked-chest', rarity: 40},
-      {id: 'base:locked-chest', rarity: 40},
-      {id: 'base:magic-chest', rarity: 50},
-      {id: 'base:enchantment-stand', rarity: 15},
 
-      {id: 'base:healing-circle', rarity:35},
-
-      {id: 'base:clothing-shop', rarity: 100},
-      {id: 'base:fancy-shop', rarity: 50}
-
-    ],
-    requiredObjects : [
-      {id: 'base:stairs-down'},
-      {id: 'base:item'},
-      {id: 'base:item'},
-      {id: 'base:warp-point'}
-    ],
     mapHint:{
       layoutType: DungeonMap.LAYOUT_DELTA
     },
@@ -648,10 +758,19 @@ Field.database.newEntry(
     name: 'Shrine: Lost Floor',
     id: 'base:shrine-lost-floor',
     symbol : 'M',
-    minObjects : 2,
-    maxObjects : 2,
-    eventCounts : [0],
+    
+    objects : random.Quota.create(
+      required : [
+        {id: 'base:treasure-pit'},
+        {id: 'base:small-chest'},
+        {id: 'base:small-chest'},
+        {id: 'base:small-chest'},
+        {id: 'base:small-chest'},
+        {id: 'base:enchantment-stand'}
+      ]
 
+    ),
+    fieldEvents : random.Quota.create(),
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
     traits : 
@@ -661,17 +780,6 @@ Field.database.newEntry(
       TRAIT.EPHEMERAL,
 
     fieldType : TYPE.DUNGEON,
-    requiredEvents : [
-    ],
-    possibleObjects : [
-      {id: 'base:small-chest', rarity:3},
-    ],
-    requiredObjects : [
-      {id: 'base:treasure-pit'},
-      {id: 'base:small-chest'},
-      {id: 'base:small-chest'},
-      {id: 'base:enchantment-stand'}
-    ],
     mapHint:{},
     events : {
       onVisit ::(field, island) {
@@ -686,29 +794,74 @@ Field.database.newEntry(
 
 Field.database.newEntry(
   data: {
-    name: 'Treasure Room',
-    id: 'base:treasure-room',
-    symbol : 'O',
-    minObjects : 1,
-    maxObjects : 5,
-    traits : 
-      TRAIT.UNIQUE |
-      TRAIT.PEACEFUL,
-    eventCounts : [0],
+    name: 'Cave: End',
+    id: 'base:cave-last-floor',
+    symbol : 'A',
+    
+    objects : random.Quota.create(
+      required : [
+        {id: 'base:small-chest-plus'},
+        {id: 'base:small-chest-plus'},
+        {id: 'base:enchantment-stand'},
+        {id: 'base:revival-circle'},
+        {id: 'base:ladder'},
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(),
+    
 
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
+    traits : 
+      TRAIT.UNIQUE |
+      TRAIT.PEACEFUL |
+      TRAIT.POINT_OF_NO_RETURN,
+
     fieldType : TYPE.DUNGEON,
-    requiredEvents : [
-    ],
-    possibleObjects : [
-      {id: 'base:small-chest', rarity:5},
-    ],
-    requiredObjects : [
-      {id: 'base:large-chest'},
-      {id: 'base:ladder'},
-      {id: 'base:revival-circle'}
-    ],
+    mapHint : {
+      roomSize: 15,
+      roomAreaSize: 5,
+      roomAreaSizeLarge: 9,
+      emptyAreaCount: 6
+    },
+    events : {
+      onVisit ::(field, island) {
+        @:canvas = import(module:'core/graphics/canvas.mt');
+        @:windowEvent = import(module:'core/windowevent.mt');
+        windowEvent.queueMessage(text:'This seems to be the end of the cave...', renderable:{render::<-canvas.fill()});
+      }
+    }    
+  }
+)
+
+
+Field.database.newEntry(
+  data: {
+    name: 'Treasure Room',
+    id: 'base:treasure-room',
+    symbol : 'O',
+    traits : 
+      TRAIT.UNIQUE |
+      TRAIT.PEACEFUL,
+      
+    objects : random.Quota.create(
+      min: 4,
+      max: 9,
+      possible : [
+        {id: 'base:small-chest', rarity:5},
+      ],
+      required : [
+        {id: 'base:large-chest'},
+        {id: 'base:ladder'},
+        {id: 'base:revival-circle'}
+      ]
+    
+    ),
+    
+    fieldEvents : random.Quota.create(),
+    eventPreference : FieldEvent.KIND.PEACEFUL,
+    fieldType : TYPE.DUNGEON,
     
     mapHint : {
       roomSize: 15,
@@ -741,25 +894,23 @@ Field.database.newEntry(
     traits :
       TRAIT.PEACEFUL |
       TRAIT.CAN_SAVE,
-    eventCounts : [0, 1, 2, 3],
     eventPreference : FieldEvent.KIND.PEACEFUL,
       
-    possibleObjects : [
-      /*{id:'base:home', rarity:1},
-      {id:'base:tavern', rarity:7},
-      {id:'base:shop', rarity:7},
-      {id:'base:arts-tecker', rarity:7},
-      {id:'base:farm', rarity:4}*/
-    ],
-    requiredObjects : [
-      /*
-      {id:'base:farm'},
-      {id:'base:home'},
-      {id:'base:school'}    
-      */
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(
+      min: 3,
+      max : 7,
+      required : [
+        {id:'base:home'},
+        {id:'base:tavern'}
+      ],
+      
+      possible : [
+        {value:{id:'base:home'}, rarity:1},
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(),
+      
     mapHint : {
       roomSize: 25,
       roomAreaSize: 7,
@@ -779,23 +930,23 @@ Field.database.newEntry(
     traits :
       TRAIT.PEACEFUL |
       TRAIT.CAN_SAVE,
-    eventCounts : [0, 1, 2, 3],
     eventPreference : FieldEvent.KIND.PEACEFUL,
+
       
-    minObjects : 5,
-    maxObjects : 10,
-    possibleObjects : [
-      //{id:'base:home', rarity:1},
-      //{id:'base:tavern', rarity:7},
-      //{id:'base:farm', rarity:4}
-    ],
-    requiredEvents : [
-    ],
-    requiredObjects : [
-      //'base:farm',
-      //'base:home',
-      //'base:school'        
-    ],
+    objects : random.Quota.create(
+      min: 3,
+      max : 7,
+      required : [
+        {id:'base:home'},
+        {id:'base:tavern'}
+      ],
+      
+      possible : [
+        {value:{id:'base:home'}, rarity:1},
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(),
     mapHint : {
       roomSize: 25,
       wallCharacter: ',',
@@ -835,22 +986,32 @@ Field.database.newEntry(
     eventCounts : [0, 1],
     eventPreference : FieldEvent.KIND.HOSTILE,
 
-    minObjects : 3,
-    maxObjects : 5,
-    possibleObjects : [
-      {id: 'base:small-chest', rarity:1},
-    ],
-    requiredObjects : [
-      {id: 'base:item'},
-      {id: 'base:item'},
-      {id: 'base:item'},
-      {id: 'base:item'},
-      {id: 'base:item'},
-      {id: 'base:item'}
-    ],
-    requiredEvents : [
-      'base:the-snakesiren'
-    ],
+    objects : random.Quota.create(
+      min: 4,
+      max: 6,
+    
+      required: [
+        {id: 'base:item'},
+        {id: 'base:item'},
+        {id: 'base:item'},
+        {id: 'base:item'},
+        {id: 'base:item'},
+        {id: 'base:item'}
+      ],
+      
+      possible : [
+        {value:{id: 'base:small-chest'}, rarity:1},      
+      ]
+    ),
+
+    fieldEvents : random.Quota.create(
+      min : 1,
+      max : 1,
+      required : [
+        'base:the-snakesiren'      
+      ]
+    ),
+
     mapHint: {
       roomSize: 60,
       wallCharacter: 'Y',
@@ -879,19 +1040,20 @@ Field.database.newEntry(
 
     traits :
       TRAIT.DUNGEON_FORCE_ENTRANCE,
-    eventCounts : [0, 1],
     eventPreference : FieldEvent.KIND.HOSTILE,
 
-    minObjects : 0,
-    maxObjects : 1,
-    possibleObjects : [
-      {id: 'base:small-chest', rarity:1},
-    ],
-    requiredObjects : [
-
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(
+      min : 0,
+      max : 2,
+      possible : [
+        {value:{id: 'base:small-chest'}, rarity:1},
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(
+      min: 0,
+      max : 1
+    ),
     mapHint: {
       roomSize: 60,
       wallCharacter: 'Y',
@@ -922,19 +1084,23 @@ Field.database.newEntry(
     traits :
       TRAIT.EPHEMERAL | 
       TRAIT.DUNGEON_FORCE_ENTRANCE,
-    eventCounts : [0, 1],
+      
     eventPreference : FieldEvent.KIND.HOSTILE,
 
-    minObjects : 0,
-    maxObjects : 1,
-    possibleObjects : [
-      {id: 'base:small-chest', rarity:1},
-    ],
-    requiredObjects : [
 
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(
+      min : 0,
+      max : 2,
+      possible : [
+        {value:{id: 'base:small-chest'}, rarity:1},
+      ]
+    ),
+    
+    fieldEvents : random.Quota.create(
+      min: 0,
+      max : 1
+    ),
+
     mapHint: {
       roomSize: 60,
       wallCharacter: 'Y',
@@ -967,17 +1133,10 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.NOTHING_HIDDEN |
       TRAIT.STRUCTURE_BUSINESS,
-    eventCounts : [0],
     eventPreference : FieldEvent.KIND.PEACEFUL,
-
-    minObjects : 0,
-    maxObjects : 0,
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
+    
     mapHint: {
     },
     events : {
@@ -999,17 +1158,11 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.NOTHING_HIDDEN |
       TRAIT.STRUCTURE_BUSINESS,
-    eventCounts : [0],
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
-    minObjects : 0,
-    maxObjects : 0,
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
+
     mapHint: {
     },
     events : {
@@ -1031,18 +1184,11 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.NOTHING_HIDDEN |
       TRAIT.STRUCTURE_BUSINESS,
-    eventCounts : [0],
 
     eventPreference : FieldEvent.KIND.PEACEFUL,
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
 
-    minObjects : 0,
-    maxObjects : 0,
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
-    requiredEvents : [
-    ],
     mapHint: {
     },
     events : {
@@ -1065,18 +1211,13 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.NOTHING_HIDDEN |
       TRAIT.STRUCTURE_RESIDENTIAL,
-    eventCounts : [0],
 
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
-    minObjects : 0,
-    maxObjects : 0,
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
+
+
     mapHint: {
     },
     events : {
@@ -1124,18 +1265,11 @@ Field.database.newEntry(
       TRAIT.CAN_SAVE |
       TRAIT.NOTHING_HIDDEN |
       TRAIT.STRUCTURE_RESIDENTIAL,
-    eventCounts : [0],
 
     eventPreference : FieldEvent.KIND.PEACEFUL,
 
-    minObjects : 0,
-    maxObjects : 0,
-    possibleObjects : [
-    ],
-    requiredObjects : [
-    ],
-    requiredEvents : [
-    ],
+    objects : random.Quota.create(),
+    fieldEvents : random.Quota.create(),
     mapHint: {
     },
     events : {
@@ -1369,13 +1503,11 @@ Field.database.newEntry(
       id : String,
       name: String,
       symbol : String,
-      eventCounts: Object, // array of number of events. the true number of events are picked from this list.
+      
+      fieldEvents : random.Quota.type,
+      objects : random.Quota.type,
+
       eventPreference : Number,
-      minObjects : Number,
-      maxObjects : Number,
-      possibleObjects : Object,
-      requiredObjects : Object,
-      requiredEvents : Object,
       fieldType: Any,
       mapHint : Object,
       /*
@@ -1403,7 +1535,6 @@ Field.database.newEntry(
   
   define :::(this, state) {
     @:MapEntity = import(module:'base/map/mapentity.mt');
-    @:random = import(module:'core/random.mt');
     @:NameGen = import(module:'base/namegen.mt');
     @:DungeonMap = import(module:'base/map/dungeon.mt');
     @:StructureMap = import(module:'base/map/structure.mt');
@@ -1487,17 +1618,33 @@ Field.database.newEntry(
     @:Entity = import(module:'base/entity.mt');
 
     @:loadContent::(base) {
-    
-      @:selected = [];
-      @:possibleObjects = [...base.possibleObjects];
-      for(0, random.integer(from:base.minObjects, to:base.maxObjects))::(i) {
-        when(possibleObjects->keycount == 0) empty;
-        @:which = random.pickArrayItemWeighted(list:possibleObjects);
-        selected->push(:which);
-        if (base.fieldType == TYPE.DUNGEON && Location.database.find(id:which.id).hasTraits(:Location.TRAIT.ONE_PER_LANDMARK)) ::<= {
-          possibleObjects->remove(key:possibleObjects->findIndex(value:which));
+      @makeListUnique ::(list) {
+        @:unique = {};
+        foreach(list) ::(k, v) {
+          unique[v] = true;
         }
-      }        
+        return unique->keys;
+      }
+      
+      // remove requested uniques
+      @:objects = ::<= {
+        @:src = random.Quota.generateList(quota:base.objects);
+        @visited = {};
+        @output = [];
+        foreach(src) ::(k, v) {
+          when (
+            base.fieldType == TYPE.DUNGEON &&
+            Location.database.find(:v.id).hasTraits(:Location.TRAIT.ONE_PER_FIELD) && visited[v]
+          ) empty
+          
+          visited[v] = true;
+          output->push(:v);
+        }
+        return output;
+      }
+      
+      
+      
       
       @:setupLocations = ::(objects) {
         foreach(objects) ::(k, v) {
@@ -1518,7 +1665,7 @@ Field.database.newEntry(
           entrance = Location.new(field: this, base:Location.database.find(:'base:ladder'));
           this.addLocation(location:entrance);
         }
-        setupLocations(:[...base.requiredObjects, ...selected]);
+        setupLocations(:objects);
 
         if (base.hasTraits(:Field.TRAIT.DUNGEON_FORCE_ENTRANCE)) ::<= {
           state.map.setPointer(x:entrance.x, y:entrance.y);
@@ -1532,7 +1679,7 @@ Field.database.newEntry(
         StructureMap(
           mapHint:base.mapHint, 
           field:this,
-          objects : [...base.requiredObjects, ...selected]
+          objects : objects
         );
       } else ::<= {
         state.map = Map.new(parent:this);
@@ -1555,34 +1702,25 @@ Field.database.newEntry(
 
       state.map.title = state.name;
 
+     
       
-      @:alreadyEvents = [];
-      foreach(base.requiredEvents) ::(k, evt) {
-        alreadyEvents->push(:evt);
-        state.events->push(value:
-          FieldEvent.new(
-            parent: this,
-            base: FieldEvent.database.find(id:evt)
+      
+      state.events = makeListUnique(:
+        random.Quota.generateList(
+          quota: base.fieldEvents,
+          fillMissing ::<- 
+            FieldEvent.database.getRandomFiltered(::(value) <- 
+              value.kind == base.eventPreference &&
+              value.tier <= island_.tier
           )
-        );
-      }
-      
-      // TODO: repeats? make this unique?
-      for(0, random.pickArrayItem(:base.eventCounts)) ::(i) {
-        @which = FieldEvent.database.getRandomFiltered(
-          ::(value) <- value.kind == base.eventPreference &&
-                       alreadyEvents->findIndex(:value.id) == -1 &&
-                       value.tier <= island_.tier
         )
-        when(which == empty) empty;
-        alreadyEvents->push(:which.id);
-        state.events->push(value:
-          FieldEvent.new(
-            parent: this,
-            base: which
-          )
-        );
-      }
+      )->map(::(value) <- 
+        FieldEvent.new(
+          parent : this,
+          base : value
+        )
+      );
+      
       
       state.mapEntityController = MapEntity.Controller.new(parent:this);
       this.base.emit(event:'onLoadContent', field:this);    
@@ -1803,7 +1941,7 @@ Field.database.newEntry(
       // skipAnimation is whether to skip the transition from the travel
       travel ::(onLoad, onReady, startAnimationRenderable, skipAnimation) {  
         when(this == this.island.midmap) 
-          this.island.travelMidworld();
+          this.island.travel(onLoad, onReady, startAnimationRenderable, skipAnimation);
 
 
 
@@ -1923,7 +2061,6 @@ Field.database.newEntry(
               onReady = empty;
             } 
 
-            this.visit();
             when(field.map == empty) canvas.fill();
             field.map.render();
 

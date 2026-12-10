@@ -45,15 +45,19 @@ BiomeCell.newEntry(
         @:midmapX = x * Map.CHUNK_SIZE;
         @:midmapY = y * Map.CHUNK_SIZE;
         @:map = island.midmap.map;
+        @:none = map.addScenerySymbol(:' ');
         @:grass = map.addScenerySymbol(:',');
       
         @:flower = map.addScenerySymbol(:'y');
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
+            @:iter = x + y*Map.CHUNK_SIZE
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
             if(Number.random() < 0.1)
-              initialScenery[x + y*Map.CHUNK_SIZE] = grass;
+              initialScenery[iter] = grass;
             if(Number.random() < 0.03)
-              initialScenery[x + y*Map.CHUNK_SIZE] = flower
+              initialScenery[iter] = flower
           }      
         }
       },
@@ -99,7 +103,8 @@ BiomeCell.newEntry(
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
             @:iter = x + y*Map.CHUNK_SIZE
-            initialScenery[iter] = none; 
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
             if(Number.random() < 0.1)
               initialScenery[iter] = grass; 
             if(Number.random() < 0.03)
@@ -119,7 +124,8 @@ BiomeCell.newEntry(
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
             @:iter = x + y*Map.CHUNK_SIZE
-            initialScenery[iter] = none; 
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
 
 
             when(Number.random() < 0.003)
@@ -150,12 +156,38 @@ BiomeCell.newEntry(
 
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
-            initialScenery[x + y*Map.CHUNK_SIZE] = none;
-            when(Number.random() < 0.9 || initialSettings[x + y*Map.CHUNK_SIZE]) ::<= {
+            @:iter = x + y*Map.CHUNK_SIZE
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
+            when(Number.random() < 0.9 || initialSettings[iter]) ::<= {
  
-              initialScenery[x + y*Map.CHUNK_SIZE] = grass
-              initialSettings[x + y*Map.CHUNK_SIZE] = false;
+              initialScenery[iter] = grass
+              initialSettings[iter] = false;
             }
+          }      
+        }
+      }
+
+    }
+  }
+);
+
+BiomeCell.newEntry(
+  data : {
+    id: 'base:clearing',
+    overworldSymbol: '`',
+    events : {
+      onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
+        @:midmapX = x * Map.CHUNK_SIZE;
+        @:midmapY = y * Map.CHUNK_SIZE;
+        @:map = island.midmap.map;
+        @:none = map.addScenerySymbol(:' ');
+
+        for(0, Map.CHUNK_SIZE) ::(y) {
+          for(0, Map.CHUNK_SIZE) ::(x) {
+            @:iter = x + y*Map.CHUNK_SIZE
+            //if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
           }      
         }
       }
@@ -177,7 +209,9 @@ BiomeCell.newEntry(
         @:none = map.addScenerySymbol(:' ');
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
-            initialScenery[x + y*Map.CHUNK_SIZE] = none;
+            @:iter = x + y*Map.CHUNK_SIZE
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
             when(Number.random() < 0.9 || initialSettings[x+ y*Map.CHUNK_SIZE]) ::<= {
               initialScenery[x + y*Map.CHUNK_SIZE] = grass
               initialSettings[x + y*Map.CHUNK_SIZE] = 0;
@@ -207,7 +241,8 @@ BiomeCell.newEntry(
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
             @:iter = x + y*Map.CHUNK_SIZE
-            initialScenery[iter] = none; 
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
 
 
             if (Number.random() < 0.6) ::<={
@@ -260,7 +295,8 @@ BiomeCell.newEntry(
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
             @:iter = x + y*Map.CHUNK_SIZE
-            initialScenery[iter] = none; 
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
 
 
 
@@ -356,7 +392,8 @@ BiomeCell.newEntry(
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
             @:iter = x + y*Map.CHUNK_SIZE
-            initialScenery[iter] = none; 
+            if (initialScenery[iter] == empty)
+              initialScenery[iter] = none; 
 
 
 
@@ -504,16 +541,16 @@ BiomeCell.newEntry(
       
 
       @:dirs = [
-        //[x-1, y-1, DIRECTION.SE],
+        [x-1, y-1, DIRECTION.SE],
         [x  , y-1, DIRECTION.S],
-        //[x+1, y-1, DIRECTION.SW],
+        [x+1, y-1, DIRECTION.SW],
 
         [x-1, y, DIRECTION.E],
         [x+1, y, DIRECTION.W],
 
-        //[x-1, y+1, DIRECTION.NE],
+        [x-1, y+1, DIRECTION.NE],
         [x  , y+1, DIRECTION.N],
-        //[x+1, y+1, DIRECTION.NW],
+        [x+1, y+1, DIRECTION.NW],
 
 
       ]

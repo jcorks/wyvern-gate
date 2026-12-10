@@ -96,6 +96,7 @@
     @field_;
     @active = false;
     @ended;
+    @autoBattle = false;
     @entityTurn;
     @onTurn_;
     @onAct_;
@@ -295,9 +296,12 @@
           endTurn();
         }
         requestRedrawBG();
-        windowEvent.queueMessage(
-          text: 'It is now ' + ent.name + '\'s turn.'
-        );
+        
+        
+        if (autoBattle == false)
+          windowEvent.queueMessage(
+            text: 'It is now ' + ent.name + '\'s turn.'
+          );
         
         windowEvent.queueNestedResolve(
           onEnter :: {
@@ -676,7 +680,7 @@
         endMessageCapture(:'Battle start!');
 
         @:onAllyTurn = ::(battle, user, field, allies, enemies) {
-          if (party.leader == user)
+          if (party.leader == user && autoBattle != true)
             battlemenu(
               party:party_,
               battle,
@@ -1027,6 +1031,11 @@
         get ::<- storage
       },
       
+      autoBattle : {
+        get ::<- autoBattle,
+        set ::(value) <- autoBattle = value
+      },
+      
       join ::(group, sameGroupAs) {
 
         @:newGroup = if (sameGroupAs != empty)
@@ -1196,8 +1205,9 @@
               onEnter :: {
                 requestRedrawBG();  
                 startMessageCapture();
-                
-                windowEvent.queueMessage(text:entAct.name + ' uses the Art: ' + art.name + '!');
+
+                if (autoBattle == false)
+                  windowEvent.queueMessage(text:entAct.name + ' uses the Art: ' + art.name + '!');
                 
                 // react here
                 windowEvent.queueCustom(

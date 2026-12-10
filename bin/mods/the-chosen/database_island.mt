@@ -1,32 +1,34 @@
 
 @:WyvernGate = import(:'wyvern-gate.mt');
 @:Island = WyvernGate.Map.Island
+@:random = WyvernGate.Core.Random;
 
 return ::{
   Island.database.newEntry(
     data : {
       id : 'thechosen:island-of-fire',
-      requiredLandmarks : [
-        'thechosen:shrine-of-fire',
-        'base:wyvern-gate',
-      ],
-      possibleLandmarks : [
-        
-      ],
-      minAdditionalFieldCount : 0,
-      maxAdditionalFieldCount : 0,
+      
+      landmarks : random.Quota.create(
+        required : [
+          'thechosen:shrine-of-fire',
+          'base:wyvern-gate',
+        ]
+      ),      
+      
+      biomes : random.Quota.create(
+        required : [
+          'base:mountains',
+          'base:mountains',
+          'base:mountains',
+          'base:mountains',
+          'base:mountains'
+        ]
+      ),
+      
+      events : random.Quota.create(),
+      
       minSize : 20,//80,
       maxSize : 20, //130,
-      events : [
-        
-      ],
-      possibleBiomes : [
-        'base:mountains',
-        'base:mountains',
-        'base:mountains',
-        'base:mountains',
-        'base:mountains'
-      ],
       
       traits : Island.TRAIT.DIVERSE | Island.TRAIT.SPECIAL,
       
@@ -40,27 +42,27 @@ return ::{
   Island.database.newEntry(
     data : {
       id : 'thechosen:island-of-ice',
-      requiredLandmarks : [
-        'thechosen:shrine-of-ice',
-        'base:wyvern-gate',
-      ],
-      possibleLandmarks : [
-        
-      ],
-      minAdditionalFieldCount : 0,
-      maxAdditionalFieldCount : 0,
+      landmarks : random.Quota.create(
+        required : [
+          'thechosen:shrine-of-ice',
+          'base:wyvern-gate',
+        ]
+      ),      
+      
+      biomes : random.Quota.create(
+        required : [
+          'base:mountains',
+          'base:mountains',
+          'base:mountains',
+          'base:mountains',
+          'base:mountains'
+        ]
+      ),
+      
+      events : random.Quota.create(),
+
       minSize : 30,//80,
       maxSize : 40, //130,
-      events : [
-        
-      ],
-      possibleBiomes : [
-        'base:mountains',
-        'base:mountains',
-        'base:mountains',
-        'base:mountains',
-        'base:mountains',
-      ],
       
       traits : Island.TRAIT.DIVERSE | Island.TRAIT.SPECIAL,
       
@@ -75,28 +77,26 @@ return ::{
   Island.database.newEntry(
     data : {
       id : 'thechosen:island-of-thunder',
-      requiredLandmarks : [
-        'thechosen:shrine-of-thunder',
-        'base:wyvern-gate',
-      ],
-      possibleLandmarks : [
-        
-      ],
-      minAdditionalFieldCount : 0,
-      maxAdditionalFieldCount : 0,
       minSize : 30,//80,
       maxSize : 40, //130,
-      events : [
-        
-      ],
-      possibleBiomes : [
-        'base:plains',
-        'base:plains',
-        'base:plains',
-        'base:plains',
-        'base:plains'
-      ],
+      landmarks : random.Quota.create(
+        required : [
+          'thechosen:shrine-of-thunder',
+          'base:wyvern-gate',
+        ]
+      ),      
       
+      biomes : random.Quota.create(
+        required : [
+          'base:plains',
+          'base:plains',
+          'base:plains',
+          'base:plains',
+          'base:plains'
+        ]
+      ),
+      
+      events : random.Quota.create(),
       traits : Island.TRAIT.DIVERSE | Island.TRAIT.SPECIAL,
       
       overrideSpecies : empty,
@@ -109,28 +109,27 @@ return ::{
   Island.database.newEntry(
     data : {
       id : 'thechosen:island-of-light',
-      requiredLandmarks : [
-        'thechosen:shrine-of-light',
-        'base:wyvern-gate',
-      ],
-      possibleLandmarks : [
-        
-      ],
-      minAdditionalFieldCount : 0,
-      maxAdditionalFieldCount : 0,
+
       minSize : 30,//80,
       maxSize : 40, //130,
-      events : [
-        
-      ],
-      possibleBiomes : [
-        'base:wildflower',
-        'base:wildflower',
-        'base:wildflower',      
-        'base:wildflower',
-        'base:wildflower',
-      ],
+      landmarks : random.Quota.create(
+        required : [
+          'thechosen:shrine-of-thunder',
+          'base:wyvern-gate',
+        ]
+      ),      
       
+      biomes : random.Quota.create(
+        required : [
+          'base:wildflower',
+          'base:wildflower',
+          'base:wildflower',
+          'base:wildflower',
+          'base:wildflower'
+        ]
+      ),
+      
+      events : random.Quota.create(),      
       traits : Island.TRAIT.DIVERSE | Island.TRAIT.SPECIAL,
       
       overrideSpecies : empty,
