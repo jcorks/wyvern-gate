@@ -1459,6 +1459,10 @@ Map =  LoadableClass.create(
       getItem::(data) {
         return retrieveItem(data);
       },
+
+      getItems::(data) {
+        return items->filter(by:::(value) <- value.data == data);
+      },
       
       xMapToScreen::(x) <- x - pointer.x + canvas.width/2,
       yMapToScreen::(y) <- y - pointer.y + canvas.height/2,

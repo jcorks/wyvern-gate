@@ -576,8 +576,10 @@ Location.database.newEntry(data:{
           lifeMax : 4,
           lifeMin : 1    
         )
-        
-      @:pos = location.field.map.mapCoordinatesToScreen(x:location.x, y:location.y);
+      
+      @pos = location.field.getLocationPositions(:location)[0];
+      
+      pos = location.field.map.mapCoordinatesToScreen(x:pos.x, y:pos.y);
       location.data.emitter.move(x:pos.x, y:pos.y);
       location.data.emitter.start(emitCount:1);
     },
@@ -1764,9 +1766,10 @@ Location.database.newEntry(data:{
   
   events : {    
     onCreate ::(location) {
+      @:pos = location.field.getLocationPositions(:location)[0];
       location.field.map.enableWall(
-        x : location.x,
-        y : location.y
+        x : pos.x,
+        y : pos.y
       );
     }
   }
@@ -1794,9 +1797,10 @@ Location.database.newEntry(data:{
   
   events : {    
     onCreate ::(location) {
+      @:pos = location.field.getLocationPositions(:location)[0];
       location.field.map.enableWall(
-        x : location.x,
-        y : location.y
+        x : pos.x,
+        y : pos.y
       );
     }
   }
@@ -1828,11 +1832,11 @@ Location.database.newEntry(data:{
   events : {    
     
     onCreate ::(location) {
+      @:pos = location.field.getLocationPositions(:location)[0];
       location.field.map.enableWall(
-        x : location.x,
-        y : location.y
+        x : pos.x,
+        y : pos.y
       );
-
     }
   }
 }) 
@@ -2699,8 +2703,6 @@ Location.database.newEntry(data:{
     ownedBy : empty,// entity
     description : '',
     inventory : empty,
-    x : 0,
-    y : 0,
     contested : false,
     nameColorHint : empty,
     name : '',
@@ -2824,7 +2826,7 @@ Location.database.newEntry(data:{
 
         field_ = field;   
       },
-      defaultLoad ::(base, x, y, ownedByHint, data) {
+      defaultLoad ::(base, ownedByHint, data) {
         state.worldID = world.getNextID();
         state.occupants = []; // entities. non-owners can shift
         state.inventory = Inventory.new(size:30);
@@ -2845,10 +2847,6 @@ Location.database.newEntry(data:{
           state.halo = true;
 
         state.base = base;
-        state.x = if (x) x else 0;
-        state.y = if (x) y else 0;
-        //state.x = if (xHint == empty) (random.number() * field_.width ) else xHint;  
-        //state.y = if (yHint == empty) (random.number() * field_.height) else yHint;
         if (ownedByHint != empty)
           this.ownedBy = ownedByHint;
              
@@ -2928,15 +2926,7 @@ Location.database.newEntry(data:{
         get ::<- state.contested,
         set ::(value) <- state.contested = value
       },
-      x : {
-        get:: <- state.x,
-        set::(value) <- state.x = value
-      },
-      
-      y : {
-        get:: <- state.y,
-        set::(value) <- state.y = value
-      },
+
       
       inventory : {
         get :: <- state.inventory
@@ -2965,14 +2955,22 @@ Location.database.newEntry(data:{
       portal : {
         get ::{
           when (state.portal != empty) state.portal
-          when (state.data.linkedPortalID == empty) empty;
-
-          if (state.data.linkedPortalFieldID == empty)
-            error(:'Portal locations that have a linkedPortalID are also required to have a linkedPortalFieldID in their data, as this is the database id of the field to create with the portal.');
-
-          state.portal = Location.Portal.new(parent:this, fieldID:state.data.linkedPortalFieldID);
+          when (state.base.id != 'base:portal') empty;
+          state.portal = Location.Portal.new(
+            parent:this, 
+            fieldID:state.data.linkedPortalFieldID,
+            linkedPortalID: state.data.linkedPortalID
+          );
           return state.portal;
         }
+      },
+      
+      x : {
+        get ::<- state.field.getLocationPositions(:this)[0].x
+      },
+
+      y : {
+        get ::<- state.field.getLocationPositions(:this)[0].y
       },
 
       

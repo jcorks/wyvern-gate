@@ -273,19 +273,18 @@ Landmark.database.newEntry(
       when (data.id == 'special:portal') ::<= {
         @:p = field.addPortal(
           x : left + next[0],
-          y : top + next[1],
-          portalData : {
-            linkedPortalID : 'landmark-portal',
-            linkedPortalFieldID : state.base.fieldID
-          }
+          y : top + next[1]
         );       
+        p.portal.id = 'landmark-portal'
+        p.portal.destinationFieldDatabaseID = state.base.fieldID
         when(portal == empty) ::<= {
           portal = p;
+          p.portal.ownField = true; // ownership of the field.
+          state.fieldID = portal.portal.field.worldID;
+          state.portalID = p.worldID;
         }
         // makesit so both point to the same landmark field
         portal.portal.addProxy(:p);
-        portal.portal.loadField();
-        state.field = island.findLocation(:portal.portal.destinationWorldID).field;
       }
       
       @:location = Location.new(
@@ -359,9 +358,10 @@ Landmark.database.newEntry(
 
     bounds : empty,
     data : empty,
-    field : empty,
+    fieldID : -1,
     symbol : '',
-    legendName : ''
+    legendName : '',
+    portalID : -1
   },
   
   define ::(this, state) {
@@ -436,8 +436,18 @@ Landmark.database.newEntry(
       field : {
         get ::{
           when(state.bounds == empty) empty;
-          return state.field
+          if (state.fieldID == -1)
+            error(:'It seems that this landmark doesnt have a field that it points to. Usually landmarks contain a portal location in its blueprint that points to a field. In fact, this is always the case by design. Check existing landmarks to see how they specify a target field through portals. The portal is the one that owns the target field.');
+          return world.island.findField(:state.fieldID);
         }
+      },
+      
+      portalID : {
+        get ::<- state.portalID
+      },
+      
+      base : {
+        get ::<- state.base
       },
       symbol : {
         get ::<- state.symbol,

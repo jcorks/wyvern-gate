@@ -25,53 +25,69 @@
     // portal its a proxy for.
     proxyTarget : -1,
     
-    // field pointed to. only set by non-proxy
-    field : empty
+    // Stored field. This is for permanent storage for fields created 
+    // by the portal. For all non-landmark fields, this is usually the only 
+    // way to reach it. Only stored by the non-proxy root.
+    field : empty,
+    
+    // World ID of the field.
+    fieldID : -1,
+    
+    // Whether the field should be stored and owned
+    ownField : false,
+    
+    overrideDestination : false,
+    destinationX : 0,
+    destinationY : 0
     
   },
   define::(this, state) {
     @location;
     
-    // used as an intermediate for 
-    // loading portals.
-    @targetField = empty;
     
       
     @:setupField :: {
+      @:world = import(module:'base/world.mt');
       @:island = location.field.island;
-      if (targetField == empty)
+      @:field = world.island.findField(:state.fieldID);
+      if (field == empty)
         error(:'Target field should never be empty while setting up');
 
-      targetField.loadContent();
+      field.loadContent();
       
       // now find corresponding linkedPortalID
       @:targetPortal = ::? {
-        foreach(targetField.locations) ::(i, locationIter) {
-          if (locationIter.data.linkedPortalID == state.linkedPortalID)
+        if (state.linkedPortalID == empty || state.linkedPortalID->type != String)
+          error(:'portal.id must be present to identify which portal location within the target the party should teleport to when teleporting.');
+
+
+        foreach(field.locations->filter(::(value) <- value.portal != empty)) ::(i, locationIter) {
+          if (locationIter.portal.id == state.linkedPortalID)
             send(:locationIter);
         }
       }
       
       when(targetPortal == empty)
-        error(:'Portal field creation encountered an error: target portal in created field could not be found. this locations data.linkedPortalID must match one within the newly created field that this portal created.')
+        error(:'Portal field creation encountered an error: target portal in created field could not be found. this locations portal.id must match one within the newly created field that this portal created.')
       
 
       state.destinationWorldID = targetPortal.worldID;
       
-      targetPortal.data.linkedPortalFieldID = location.field.base.id;
+      targetPortal.portal.destinationFieldDatabaseID = location.field.base.id;
       targetPortal.portal.linkEnd(
         locationWorldID : location.worldID
       )
     }          
     
     @:ensureFieldExists ::{
-      if (targetField == empty) {
-      
+      if (state.fieldID == -1) {
         // cached, lazily loaded
         when (state.destinationWorldID > -1) ::<= {
-          targetField = location.field.island.findLocation(:state.destinationWorldID).field
+          state.fieldID = location.field.island.findLocation(:state.destinationWorldID).field.worldID
         }
       
+        if (state.id == '')
+          error(:'This portal requested field creation, but has no destinationFieldDatabaseID set.');
       
 
         // creator holds it.      
@@ -79,10 +95,12 @@
           data : location.data.data,
           base : Field.database.find(:state.id)
         );  
-        state.field = field;
-
-        targetField = field;
+        state.fieldID = field.worldID;
       }
+      @:world = import(module:'base/world.mt');
+      if (state.ownField)
+        state.field = world.island.findField(:state.fieldID);        
+
     }
     
   
@@ -93,13 +111,11 @@
       
       // parent -> location that owns this portal 
       // fieldID -> field database id for the id to create
-      defaultLoad ::(parent, fieldID) {
+      defaultLoad ::(parent, fieldID, linkedPortalID) {
         location = parent; 
-        state.id = fieldID;
-        state.linkedPortalID = location.data.linkedPortalID;
+        if (fieldID) state.id = fieldID;
+        if (linkedPortalID) state.linkedPortalID = linkedPortalID;
 
-        if (state.linkedPortalID == empty || state.linkedPortalID->type != String)
-          error(:'Portal.data must contain a linkedPortalID (String) to identify which portal location within the target the party should teleport to when teleporting.');
         
       },
 
@@ -131,31 +147,42 @@
       },
       
       destinationFieldDatabaseID : {
-        get ::<- state.id
+        get ::<- state.id,
+        set ::(value) <- state.id = value
       },
+      
+      // The "id" of the tag that is used to tether it.
+      // An arbitrary string that must match between the portal 
+      // and its endpoint
+      id : {
+        get ::<- state.linkedPortalID,
+        set ::(value) <- state.linkedPortalID = value
+      },
+      
 
-      // while naturally done when use() is used, this will 
-      // ensure the loaded Field destination exists.
+      // while naturally done when use() is used, this will completely load 
+      // the content of the destination field (populating the endpoint)
+      // This is very expensive, so its usually done inbetween screen loading
       loadField ::{
         @:world = import(module:'base/world.mt');
         when(state.proxyTarget != -1)
           world.island.findLocation(:state.proxyTarget).portal.loadField();
           
-
+        @:field = world.island.findField(:state.fieldID);
         ensureFieldExists()
-        targetField.loadContent();
+        field.loadContent();
         if (state.destinationWorldID == -1) ::<= {
           if (state.chainItems != empty) ::<= {
             foreach(state.chainItems) ::(k, v) {
               @:loc = location.field.island.findLocation(:v);
-              loc.portal.linkChain(:targetField);
+              loc.portal.linkChain(:field);
             }
           }
           setupField();
         }
       },
 
-      use ::(skipAnimation, onLoad, onReady) {
+      use ::(skipAnimation, onLoad, onReady, onPreload) {
         @:world = import(module:'base/world.mt');
         when(state.proxyTarget != -1)
           world.island.findLocation(:state.proxyTarget).portal.use(
@@ -170,12 +197,15 @@
     
         @:currentField = world.field
         
-        targetField.visit();
-        targetField.travel(
+        @:field = world.island.findField(:state.fieldID);
+        field.visit();
+        field.travel(
           startAnimationRenderable : currentField.map,
           skipAnimation, 
           onLoad ::(field) { 
             this.loadField();
+            
+            if (onPreload) onPreload();
           
             // find referred to field
             @:target = ::? {  
@@ -193,9 +223,10 @@
             when(target == empty)
               error(:'Portal\'s target could not be found.');        
 
+            @:pos = target.portal.destinationPosition;
             target.field.map.setPointer(
-              x : target.x,
-              y : target.y
+              x : pos.x,
+              y : pos.y
             )
                         
             if (onLoad) onLoad();
@@ -207,8 +238,49 @@
       },
       
       
+      field : {
+        get :: {
+          @:world = import(module:'base/world.mt');
+          when(state.proxyTarget != -1)
+            world.island.findLocation(:state.proxyTarget).portal.field;
+            
+          ensureFieldExists();
+          return world.island.findField(:state.fieldID);
+        }
+      },
+
+      ownField : {
+        set ::(value) {
+          @:world = import(module:'base/world.mt');
+          when(state.proxyTarget != -1)
+            world.island.findLocation(:state.proxyTarget).portal.ownField = value;
+          state.ownField = value
+        }
+      },
       
       
+      
+      // When using a portal and this is used on the desination portal 
+      // or its proxies, use() will put the player in the position set here. 
+      // If not set, the destination position is simply the position of 
+      // the portal.
+      setDestinationPosition ::(x, y) {
+        state.destinationX = x;
+        state.destinationY = y;
+        state.overrideDestination = true;
+      },
+      
+      destinationPosition : {
+        get ::{
+          when(state.overrideDestination == false)
+            location.field.getLocationPositions(:location)[0];
+            
+          return {
+            x : state.destinationX,
+            y : state.destinationY
+          }
+        }
+      },      
       
       
       // non-stable private use 
@@ -218,12 +290,12 @@
         @:loc = location.field.island.findLocation(:locationWorldID);
         if (loc == empty)
           error(:'linkEnd() received a worldID for a location that either doesnt exist or is not within the island.');
-        targetField = loc.field;
+        state.fieldID = loc.field.worldID;
         state.destinationWorldID = locationWorldID
       },
 
       linkChain ::(field) {
-        targetField = field;
+        state.fieldID = field.worldID;
         setupField();
       },
       

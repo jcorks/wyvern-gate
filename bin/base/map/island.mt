@@ -861,23 +861,12 @@ Island.database.newEntry(
       },
       
       findLocation ::(id) {
-        return ::? {
-          foreach([...this.fields, state.midmap])::(i, field) {
-            foreach(field.locations)::(n, location) {
-              when(location.worldID == id)
-                send(message:location);
-            }
-          }
-        }
+        return locations[''+id];
       },
       
       findField ::(id) {
-        return ::? {
-          foreach(this.fields)::(i, field) {
-            when(field.worldID == id)
-              send(message:field);
-          }
-        }
+        when(id == state.midmap.worldID) state.midmap;
+        return fields[''+id];
       },      
       
       // represents a physical step in island space (not in a field)
@@ -1405,11 +1394,11 @@ Island.database.newEntry(
         */
       },
       
-      getFieldPosition::(field) {
+      getLandmarkPosition::(landmark) {
         return ::? {
           foreach(state.map.getAllItemData()) ::(k, item) {
             when(item == empty) empty;
-            when(item.field != field) empty;
+            when(item != landmark) empty;
             send(:{
               x : item.x,
               y : item.y

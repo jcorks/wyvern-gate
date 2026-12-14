@@ -1232,7 +1232,8 @@ Field.database.newEntry(
       
         foreach(field.locations) ::(k, loc) {
           when (loc.base.id == 'base:portal' && loc.hasPortal) ::<= {
-            @:targetLocation = field.island.findLocation(:loc.portal.destinationWorldID);
+            @:location = field.island.findLocation(:loc.portal.destinationWorldID);
+            @:targetLocation = field.getLocationPositions(:location)[0];
             
             @:items = targetLocation.field.map.itemsAt(x:targetLocation.x, y:targetLocation.y);
             when(items == empty) empty;
@@ -1414,8 +1415,6 @@ Field.database.newEntry(
     foreach(next[2]) ::(index, id) {
       @:data = pattern.objects[id];
       @:location = Location.new(
-        x : left + next[0],
-        y : top + next[1],
         base : Location.database.find(:data.id),
         field : this,
         data: data.data
@@ -1431,6 +1430,8 @@ Field.database.newEntry(
       }
       this.addLocation(
         location,
+        x : left + next[0],
+        y : top + next[1],
         width: 1,
         height : 1
       );
@@ -1668,7 +1669,8 @@ Field.database.newEntry(
         setupLocations(:objects);
 
         if (base.hasTraits(:Field.TRAIT.DUNGEON_FORCE_ENTRANCE)) ::<= {
-          state.map.setPointer(x:entrance.x, y:entrance.y);
+          @:loc = this.getLocationPositions(:entrance)[0];
+          state.map.setPointer(x:loc.x, y:loc.y);
         } else {
           this.movePointerToRandomArea();        
         }
@@ -1878,6 +1880,7 @@ Field.database.newEntry(
         // the ID of a field to warp to.
         // Fields created this way are generated on-the-fly 
         // upon first visiting the portal. 
+        // Equivalent to setting location.portal.destinationFieldDatabaseID
         linkedPortalFieldID : 'base:field-id'
         
         // optional symbol to identify the structure associated with the portal
@@ -1894,14 +1897,12 @@ Field.database.newEntry(
       }
       */
       addPortal ::(x, y, width, height, portalData) {
-        if (portalData.symbol == empty)
+        if (portalData != empty && portalData.symbol == empty)
           portalData.symbol = '';
 
         @:location = Location.new(
           field: this,
           base:Location.database.find(:'base:portal'), 
-          x, 
-          y,
           data: portalData
         );
         
@@ -1911,6 +1912,8 @@ Field.database.newEntry(
 
         this.addLocation(
           location,
+          x,
+          y,
           width, height
         );
         return location;
@@ -2226,14 +2229,6 @@ Field.database.newEntry(
       steps : {
         get ::<- state.steps
       },
-      
-      x : {
-        get ::<- this.island.getFieldPosition(:this).x
-      },
-
-      y : {
-        get ::<- this.island.getFieldPosition(:this).y
-      },
 
       // represents a step made within the field.
       step :: {
@@ -2380,10 +2375,10 @@ Field.database.newEntry(
 
 
 
-      addLocation ::(location, width, height, traits) {
+      addLocation ::(location, x, y, width, height, traits) {
         location.field = this;
         @:loc = location;
-        
+       
         
         if (traits == empty)
           traits = 0
@@ -2396,37 +2391,44 @@ Field.database.newEntry(
         if (state.base.hasTraits(:TRAIT.NOTHING_HIDDEN) || location.base.hasTraits(:Location.TRAIT.INVISIBLE))
           traits |= Map.TRAIT.DISCOVERED
              
-        @:defaultAdd ::{
+
+        if (x == empty || y == empty) {
+          @:area = state.map.getRandomEmptyArea()
+
+          x = area.x + (area.width/2)->floor
+          y = area.y + (area.height/2)->floor
+
+          breakpoint();
+        }
+
+
+
+        ::<={
           when (width == empty && height == empty)
-            state.map.setItem(data:loc, x:loc.x, y:loc.y, symbol: loc.symbol, traits, name:loc.name);
-          for(loc.x, width + loc.x) ::(ix) {
-            for(loc.y, height + loc.y) ::(iy) {
+            state.map.setItem(data:loc, x:x, y:y, symbol: loc.symbol, traits, name:loc.name);
+          for(x, width + x) ::(ix) {
+            for(y, height + y) ::(iy) {
               state.map.setItem(data:loc, x:ix, y:iy, symbol: loc.symbol, traits, name:loc.name);            
             }
           }
-                
         }
 
-        if (state.base.fieldType == TYPE.DUNGEON) ::<= {
-          if (loc.x == 0 && loc.y == 0) {
-            @:pos = state.map.setItem(data:loc, area:state.map.getRandomEmptyArea(), symbol: loc.symbol, traits, name:loc.name)
-            loc.x = pos.x
-            loc.y = pos.y;
-          } else
-            defaultAdd();
-          
-        } else
-          defaultAdd();
+
 
         windowEvent.invalidateCache(:'VisitField');
         state.base.emit(event:'onAddLocation', field:this, location);
         return loc;      
 
       },
-      
-      moveLocation ::(location) {
-        
+
+      getLocationPositions ::(location => Location.type) {
+        @:items = state.map.getItems(:location);
+        when(items == empty || items->size == 0) [];
+        items->map(::(value) <- {x:value.x, y:value.y});
+        return items;
       },
+      
+      
       
       leave ::{
         foreach(this.locations) ::(k, v) {

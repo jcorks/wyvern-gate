@@ -906,10 +906,10 @@
           newIsland.loadMap(onDone ::(map) {
             
             // need a location too if first making.
-            @gate = newIsland.fields->filter(by:::(value) <- value.base.id == 'base:wyvern-gate');
+            @gate = newIsland.landmarks->filter(by:::(value) <- value.base.id == 'base:wyvern-gate');
             if (gate->size != 0) ::<= {
               
-              gate = gate[0];
+              gate = newIsland.getLandmarkPosition(:gate[0]);
               newIsland.map.setPointer(
                 x: gate.x,
                 y: gate.y

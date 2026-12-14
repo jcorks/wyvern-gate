@@ -84,11 +84,6 @@
     }
 
     @:addLocations::(name, locationLeft, locationRight, x, y) {
-      locationLeft.x = x;
-      locationLeft.y = y;
-
-      locationRight.x = x+1;
-      locationRight.y = y;
 
       @:locationMarker = Location.new(
         field: _field,
@@ -96,12 +91,10 @@
       );
       
       locationMarker.name = name;
-      locationMarker.x = x;
-      locationMarker.y = y;
-      _field.addLocation(location:locationMarker, traits : Map.TRAIT.DISCOVERED, width:2, height:1);        
+      _field.addLocation(x, y, location:locationMarker, traits : Map.TRAIT.DISCOVERED, width:2, height:1);        
      
-      _field.addLocation(location:locationLeft, traits : Map.TRAIT.DISCOVERED);
-      _field.addLocation(location:locationRight, traits : Map.TRAIT.DISCOVERED);        
+      _field.addLocation(x, y, location:locationLeft, traits : Map.TRAIT.DISCOVERED);
+      _field.addLocation(x:x+1, y, location:locationRight, traits : Map.TRAIT.DISCOVERED);        
     
     }
     
@@ -326,32 +319,42 @@
       match(which) {
         // North       
         (NORTH):::<={
+          @:x = left - ZONE_CONTENT_PADDING
+          @:y = top-ZONE_CONTENT_PADDING+1
+
           @:location = _field.addPortal(
-            x : left - ZONE_CONTENT_PADDING,
-            y : top-ZONE_CONTENT_PADDING+1,
+            x,
+            y,
             width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             height: 1,
             portalData : {
               linkedPortalID : 'landmark-portal'
             }
           );
+          
 
 
-          mark.x = location.x;
-          mark.y = location.y;
-
-          location.field.addLocation(
-            location:mark,
+          _field.addLocation(
+            x,
+            y,
+            mark,
             width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             height: 1,
             traits: Map.TRAIT.DISCOVERED
           );
-          
-          
-          _map.setPointer(x:location.x + ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING, y:location.y);
-          for(location.x+1, location.x + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
-            _map.disableWall(x:i, y:location.y);
-            _map.setSceneryIndex(x:i, y:location.y-1, symbol:spaceIndex);
+
+
+          location.portal.setDestinationPosition(
+            x:x + ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING, 
+            y
+          );          
+          _map.setPointer(
+            x:x + ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING, 
+            y
+          );
+          for(x+1, x + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
+            _map.disableWall(x:i, y:y);
+            _map.setSceneryIndex(x:i, y:y-1, symbol:spaceIndex);
           }
         
 
@@ -359,9 +362,11 @@
 
         // East       
         (EAST):::<={
+          @:x = left+ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING-1
+          @:y = top - ZONE_CONTENT_PADDING
+
           @:location = _field.addPortal(
-            x : left+ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING-1,
-            y : top - ZONE_CONTENT_PADDING,
+            x, y,
             width: 1,
             height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             portalData : {
@@ -369,20 +374,20 @@
             }
           );
 
-          mark.x = location.x;
-          mark.y = location.y;
           
-          location.field.addLocation(
+          _field.addLocation(
+            x, y,
             location:mark,
             width: 1,
             height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             traits: Map.TRAIT.DISCOVERED
           );
 
-          _map.setPointer(x:location.x, y:location.y+ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING);
-          for(location.y+1, location.y + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
-            _map.disableWall(x:location.x,   y:i);
-            _map.setSceneryIndex(x:location.x+1, y:i, symbol:spaceIndex);
+          location.portal.setDestinationPosition(x:x, y:y+ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING);
+          _map.setPointer(x:x, y:y+ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING);
+          for(y+1, y + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
+            _map.disableWall(x:x,   y:i);
+            _map.setSceneryIndex(x:x+1, y:i, symbol:spaceIndex);
           }
 
 
@@ -390,29 +395,33 @@
 
         // West       
         (WEST):::<={
+
+          @:x = left-ZONE_CONTENT_PADDING+1
+          @:y = top - ZONE_CONTENT_PADDING
           @:location = _field.addPortal(
-            x : left-ZONE_CONTENT_PADDING+1,
-            y : top - ZONE_CONTENT_PADDING,
+            x,
+            y,
             width: 1,
             height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             portalData : {
               linkedPortalID : 'landmark-portal'
             }
           );
-          mark.x = location.x;
-          mark.y = location.y;
           
-          location.field.addLocation(
+          _field.addLocation(
+            x,
+            y,
             location:mark,
             width: 1,
             height: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             traits: Map.TRAIT.DISCOVERED
           );
 
-          _map.setPointer(x:location.x, y:location.y+ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING);
-          for(location.y+1, location.y + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
-            _map.disableWall(x:location.x,   y:i);
-            _map.setSceneryIndex(x:location.x-1, y:i, symbol:spaceIndex);
+          location.portal.setDestinationPosition(x:x, y:y+ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING);
+          _map.setPointer(x:x, y:y+ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING);
+          for(y+1, y + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
+            _map.disableWall(x:x,   y:i);
+            _map.setSceneryIndex(x:y-1, y:i, symbol:spaceIndex);
           }
 
         },
@@ -421,29 +430,32 @@
 
         // South
         (SOUTH):::<={
+          @:x = left - ZONE_CONTENT_PADDING
+          @:y = top+ZONE_BUILDING_MINIMUM_HEIGHT+ZONE_CONTENT_PADDING-1
+          breakpoint();
           @:location = _field.addPortal(
-            x : left - ZONE_CONTENT_PADDING,
-            y : top+ZONE_BUILDING_MINIMUM_HEIGHT+ZONE_CONTENT_PADDING-1,
+            x, y,
             width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             height: 1,
             portalData : {
               linkedPortalID : 'landmark-portal'
             }
           );
+
             
-          mark.x = location.x;
-          mark.y = location.y;
           
-          location.field.addLocation(
+          _field.addLocation(
+            x, y, 
             location:mark,
             width: ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2+1,
             height: 1,
             traits: Map.TRAIT.DISCOVERED
           );
-          _map.setPointer(x:location.x +ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING, y:location.y);
-          for(location.x+1, location.x + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
-            _map.disableWall(x:i, y:location.y);
-            _map.setSceneryIndex(x:i, y:location.y+1, symbol:spaceIndex);
+          location.portal.setDestinationPosition(x:x +ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING, y);
+          _map.setPointer(x:x +ZONE_BUILDING_MINIMUM_WIDTH/2+ZONE_CONTENT_PADDING, y);
+          for(x+1, x + ZONE_BUILDING_MINIMUM_WIDTH+ZONE_CONTENT_PADDING*2-1) ::(i) {
+            _map.disableWall(x:i, y:y);
+            _map.setSceneryIndex(x:i, y:y+1, symbol:spaceIndex);
           }
 
         }
@@ -730,7 +742,7 @@
           @:fieldID = portalSpec.id;
           spec.id = 'base:portal'
           @:loc = _field.createLocationFromSpecification(spec);
-          loc.data.linkedPortalFieldID = fieldID;
+          loc.portal.destinationFieldDatabaseID = fieldID;
           return loc;
         }
 
@@ -739,9 +751,10 @@
 
         // {"linkedPortalID" : "structure-entrance-left"}
         // {"linkedPortalID" : "structure-entrance-right"}
-        locationLeft.data.linkedPortalID = 'structure-entrance-left';
-        locationRight.data.linkedPortalID = 'structure-entrance-right';
+        locationLeft.portal.id = 'structure-entrance-left';
+        locationRight.portal.id = 'structure-entrance-right';
       
+        locationLeft.portal.ownField = true;
         locationLeft.portal.addProxy(:locationRight);
 
 

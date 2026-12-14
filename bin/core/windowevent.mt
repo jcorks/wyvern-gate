@@ -477,6 +477,7 @@
         
           if (markedError == false) ::<= {
             markedError = true;
+            canvas.thaw();
             this.queueReader(
               lines : [
                 'Unfortunately due to the Unexpected, an Error has Occurred.',

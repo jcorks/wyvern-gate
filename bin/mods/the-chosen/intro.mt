@@ -280,7 +280,7 @@ for(0, 70) ::(i) {
           });
           */
           @town
-          foreach(island.fields) ::(k, v) {
+          foreach(island.landmarks) ::(k, v) {
             if (v.base.id == 'base:town-start')
               town = v;
           }
@@ -297,23 +297,28 @@ for(0, 70) ::(i) {
             canvas.freeze();
             world.island.visit()
             world.island.travel(skipAnimation:true, onReady::{
-              
               world.island.map.setPointer(x:town.x, y:town.y);
-              town.visit();
-              town.travel(
+              @:landmark = island.landmarks->filter(::(value) <-  value.base.id == 'base:town-start')[0];
+              @:portal = world.island.findLocation(:landmark.portalID);
+              breakpoint();
+              portal.portal.use(
                 skipAnimation: true,
-                onReady ::(field) {
-                  @:which = town.locations->filter(::(value) <- value.portal != empty && value.portal.destinationFieldDatabaseID == 'base:home-inside-start')[0];
-                  town.map.setPointer(x: which.x, y: which.y);
+                onLoad ::(field) {
+                  breakpoint();
+                  @:which = town.field.locations->filter(::(value) <- value.portal != empty && value.portal.destinationFieldDatabaseID == 'base:home-inside-start')[0];
+                  @:pos = town.field.getLocationPositions(:which)[0];
+                  town.field.map.setPointer(x: pos.x, y: pos.y);
                   which.portal.use(
                     skipAnimation : true,
                     onLoad::{
+                      breakpoint();
                       ::? {
                         foreach(world.field.locations) ::(k, loc) {
                           if (loc.base.id == 'base:bed') {
-                            world.field.map.setPointer(
-                              x: loc.x,
-                              y: loc.y
+                            @:pos = loc.field.getLocationPositions(:loc)[0];
+                            loc.field.map.setPointer(
+                              x: pos.x,
+                              y: pos.y
                             );
                           }
                         }
