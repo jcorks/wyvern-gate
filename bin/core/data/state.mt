@@ -284,6 +284,10 @@ isTag[TAG__WEIGHT] = true;
     ALREADY_SERIALIZED = empty;
   },
   
+  wasSerialized::(object) {
+    return ALREADY_SERIALIZED != empty && ALREADY_SERIALIZED[object]
+  },
+  
   serialize : serialize,
   deserialize : deserialize,
   

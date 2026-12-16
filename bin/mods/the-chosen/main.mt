@@ -29,6 +29,7 @@
       @:Scene = import(module:'base/scene.mt');            
       @:instance = import(module:'base/instance.mt');
       // the changeling
+      breakpoint();
       when (world.party.members->size == 0) ::<= {
         Scene.start(id:'thechosen:scene_intro_changeling', onDone::{        
           @:changeling = world.island.newInhabitant(
@@ -39,24 +40,9 @@
 
           changeling.name = '[   ]';
           
-          changeling.supportArts = [
-            'base:wyvern-prayer',
-            'base:quick-shield',
-            'base:bloods-summoning',
-            'base:shield-amplifier',
-            'base:pebble',
-            'base:prismatic-wisp',
-            'base:b260',
-            'base:b177'
-          ]->map(::(value) <- Arts.new(base:Arts.database.find(:value)));
-          
-          @:keyother = Item.new(
-            base: Item.database.find(id:'thechosen:wyvern-key-of-fire')
-          );
-          world.party.inventory.add(:keyother);
 
           world.party.add(:changeling);
-          world.save()
+          world.saveWorld()
           
           world.island.travel();       
         });  

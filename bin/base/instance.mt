@@ -54,7 +54,6 @@
 }
 @:JSON = import(module:'Matte.Core.JSON');
 @:VERSION = '0.4.1a';
-@:QUICK_SAVE_SUFFIX = '-qs';
 @world = import(module:'base/world.mt');
 import(module:'base/accolade/newrecord.mt');
 
@@ -829,19 +828,9 @@ return empty;
                 when(a > b)  1;
                 return 0;
               });
-              @choicesRaw = [...choices];
-              choices = choices->filter(::(value) <- !value->contains(:QUICK_SAVE_SUFFIX));
               @isQS = [];
-              
               foreach(choices) ::(k, choice) {
-                isQS->push(: (::? {
-                  foreach(choicesRaw) ::(k, v) {
-                    if (choice+QUICK_SAVE_SUFFIX == v)
-                      send(:true);
-                    
-                  }
-                  return false;
-                }));
+                isQS->push(:world.hasQuickSave(name:choice, list: listDataText_()));
               }
 
 
@@ -849,7 +838,6 @@ return empty;
                 loading(
                   message: 'Loading scenario...',
                   do:: {
-                    breakpoint(); 
                     this.resetDatabase();
                     loading(
                       message: 'Loading save...',
@@ -911,7 +899,10 @@ return empty;
                           if (choice == 1) 
                             loadTrue(
                               saveName: name,
-                              quickSave : true
+                              quickSave : true,
+                              onDone ::{
+                                world.eraseQuickSave();
+                              }
                             )
                           else
                             loadTrue(

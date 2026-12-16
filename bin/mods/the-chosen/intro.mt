@@ -49,6 +49,7 @@ return ::{
     );
     party.inventory.add(:keyother);
 
+    world.saveWorld()
 /*
 for(0, 10) ::(i) {
   @:test = Item.new(
@@ -289,7 +290,7 @@ for(0, 70) ::(i) {
 
      
           
-          world.save()
+
 
           @:Scene = import(module:'base/scene.mt');
           Scene.start(id:'thechosen:scene_intro', onDone::{          

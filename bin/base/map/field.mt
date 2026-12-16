@@ -1719,7 +1719,7 @@ Field.database.newEntry(
       )->map(::(value) <- 
         FieldEvent.new(
           parent : this,
-          base : value
+          base : FieldEvent.database.find(:value)
         )
       );
       

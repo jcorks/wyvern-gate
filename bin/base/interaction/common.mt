@@ -375,8 +375,8 @@ return {
         loading(
           message : 'Quick saving...',
           do::{
-            instance.quicksave();
             @:world = import(module:'base/world.mt');
+            world.quickSave();
             windowEvent.queueMessage(text:'Successfully saved. Look for the quick save in the file list when loading.');            
             windowEvent.queueCustom(
                 onEnter ::<- instance.quitRun()

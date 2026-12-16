@@ -1588,6 +1588,7 @@ Map =  LoadableClass.create(
         x,
         y
       ) {
+        breakpoint();
         if (x == pointer.x &&
           y == pointer.y) empty;
       

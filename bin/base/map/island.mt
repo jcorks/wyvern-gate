@@ -35,6 +35,7 @@
 @:BiomeCell = import(module:'base/map/biomecell.mt');
 @:Landmark = import(module:'base/map/landmark.mt');
 @:Location = import(module:'base/map/location.mt');
+@:distance = import(module:'core/distance.mt');
 
 @:CLIMATE = {
   WARM : 0,
@@ -352,7 +353,6 @@ Island.database.newEntry(
       @:map = state.map;
       @:bridged = [];
       @:connected = {};
-      @:distance = import(module:'core/distance.mt');
       @:createBridge = ::(from, to) {
         @xfrom = from.x;
         @xto   = to.x;
@@ -587,32 +587,22 @@ Island.database.newEntry(
 
         world_ = world;      
         party_ = party;
-      
+
       },
 
       
-      defaultLoad::(base, createEmpty, worldID, levelHint, nameHint, tierHint, possibleEventsHint, hasSpeciesBias) {
-        when(createEmpty) empty;
+      defaultLoad::(base, createDummy, worldID, levelHint, nameHint, tierHint, possibleEventsHint, hasSpeciesBias) {
+        when(createDummy == true) empty;
         @:world = import(module:'base/world.mt');
 
         @:oldIsland = world.island;
         world.island = this;
-        fields = [];
 
         state.midmap = Field.new(parent:this, base: Field.database.find(:'base:midmap-field'));
         state.midmap.loadContent();
         state.midmap.map.progressive = true;
         // chunk pos == overworld map pos
-        state.midmap.map.chunkEvents.installHook(
-          event : 'onCreateChunk',
-          hook ::(detail) {
-            BiomeCell.activate(
-              island:this, 
-              x: detail.x, 
-              y: detail.y
-            );
-          }
-        )
+
 
  
         ::<= {
@@ -687,7 +677,8 @@ Island.database.newEntry(
       
       afterLoad ::{          
         // chunk pos == overworld map pos
-        if (state.midmap)
+        breakpoint();
+        if (state.midmap) {
           state.midmap.map.chunkEvents.installHook(
             event : 'onCreateChunk',
             hook ::(detail) {
@@ -698,6 +689,7 @@ Island.database.newEntry(
               );
             }
           )
+        }
       },
       
       
@@ -773,8 +765,12 @@ Island.database.newEntry(
       },
       load ::(serialized) {
         @:world = import(module:'base/world.mt');
+        @:old = world.island;
+        world.island = this;
         fields = [];
+        locations = [];
         state.load(parent:this, serialized);
+        world.island = old;
       },
       
       name : {
@@ -1087,7 +1083,7 @@ Island.database.newEntry(
             canvas.freeze();
             this.travel(
               skipAnimation: true,
-              onLoad ::{
+              onLoad ::(field) {
                 field.loadContent()
               },
               onReady::{
@@ -1427,63 +1423,253 @@ Island.database.newEntry(
         world.field = state.midmap;  
 
         @:island = this;
-        state.midmap.map.setPointer(
-          x:state.map.pointerX*(Map.CHUNK_SIZE) + (Map.CHUNK_SIZE/2)->floor,
-          y:state.map.pointerY*(Map.CHUNK_SIZE) + (Map.CHUNK_SIZE/2)->floor
-        );
         @underFoot;
         @:hud = import(module:'core/graphics/hud.mt');
+        @:sound = import(module:'core/sound.mt');
+
+        @:jumpTag = 'VisitIslandWORLDID'+this.worldID;
+        if (world.island != this) ::<= {
+          error(:'The current field isnt the one being traveled to!')
+        }
+
+        sound.playBGM(name:'world', loop:true);
+
+
+        windowEvent.removeTag(:jumpTag);
+
+        
+        @enteredChoices = false;
+        @underFoot;
+        @steps = 0;
+        island.map.title = island.name + ' : ' + world.timeString;
+
+        @:visitField::(field) {
+          when (field.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN)) ::<= {
+            windowEvent.queueMessage(
+              text: "It may be difficult to return... "
+            );
+            windowEvent.queueAskBoolean(
+              prompt:'Enter?',
+              onChoice::(which) {
+                if (which == true) {
+                  field.visit();
+                  field.travel();
+                }
+              }
+            )
+          }
+          field.visit();              
+          field.travel();
+        }
+        
+        
         @:showOverworld ::{
-          state.map.setPointer(
-            x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
-            y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
-          );
 
+          @enteredChoices;
+          @islandOptions;
+          @choiceActions;
+          @:islandChoices = ::{   
+          
+            enteredChoices = true;
+            windowEvent.queueChoices(
+              leftWeight: 1,
+              topWeight: 1,
+              prompt: 'What next?',
+              //renderable: island.map,
+              canCancel : true,
+              keep: true,
+              jumpTag: 'FieldInteraction',
+              onGetChoices ::{
+                islandOptions = [
+                  ...world.scenario.base.interactionsWalk->filter(by::(value) <- value.filter(island))
+                ]
+                @choices = ['Map'];
+                choiceActions = [islandMap];
 
-          windowEvent.queueCursorMove(
-            leftWeight: 1,
-            topWeight: 1,
-            prompt: 'Map',
-            canCancel: true,
-            onMenu :: {
-            },
-            
-            renderable : {
-              render ::{
-                @:hud = import(module:'core/graphics/hud.mt');
-                island.map.render();
-                hud.render(island);
-                when(underFoot == empty || underFoot->size == 0) empty;
-
+                foreach(islandOptions) ::(k, value) {
+                  choices->push(:value.name);
+                  choiceActions->push(::{
+                    value.select(island);
+                    if (!value.keepInteractionMenu && windowEvent.canJumpToTag(name:'FieldInteraction')) ::<= {
+                      windowEvent.jumpToTag(name:'FieldInteraction', goBeforeTag:true, doResolveNext:true);
+                    }              
+                  })
+                }       
 
                 
-                @:lines = [];
-                foreach(underFoot)::(i, arr) {
+                choices->push(value: 'Options');
+                choiceActions->push(::{
+                  @:options = [...world.scenario.base.interactionsOptions]->filter(by::(value) <- value.filter(island));
+                  @:choices = [...options]->map(to::(value) <- value.name);
+
+                  windowEvent.queueChoices(
+                    leftWeight: 1,
+                    topWeight: 1,
+                    prompt: 'Options',
+                    canCancel : true,
+                    keep: true,
+                    jumpTag: 'FieldInteractionOptions',
+                    choices,
+                    onChoice::(choice) {
+                      when(choice == 0) empty;
+                      options[choice-1].select(island);
+                      if (!options[choice-1].keepInteractionMenu && windowEvent.canJumpToTag(name:'FieldInteractionOptions'))
+                        windowEvent.jumpToTag(name:'FieldInteractionOptions', goBeforeTag:true, doResolveNext:true);
+                    }
+                  );              
+                });
+
+         
+                return choices;
+              },
+              onChoice::(choice) {
+
+                choiceActions[choice-1]();
+              }
+            );
+          }      
 
 
-                  lines->push(value:arr.data.field.name);
 
-                  //island.map.setPointer(
-                  //  x: arr.x,
-                  //  y: arr.y
-                  //);
+          @:islandMap ::{
+            @choices;
+            @choiceActions;
+            @target;
+            state.map.setPointer(
+              x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
+              y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
+            );
+            windowEvent.queueCursorMove(
+              leftWeight: 1,
+              topWeight: 1,
+              prompt: 'Map',
+              canCancel: true,
+              onMenu :: { 
+                windowEvent.queueChoices(
+                  canCancel: true,
+                  leftWeight: 1,
+                  topWeight : 1,
+                  onGetChoices ::{
+                    choices = [];
+                    choiceActions = [];
+                    @visitable = island.map.getNamedItemsUnderPointerRadius(radius:5);
+
+                    if (visitable != empty) ::<= {
+                      foreach(visitable)::(i, vis) {
+                        choices->push(value:'Visit ' + vis.name); 
+                        choiceActions->push(::{
+                          visitField(:vis.data);                
+                        });       
+                      }
+                    }
+                    
+                    foreach(islandOptions) ::(k, value) {
+                      choices->push(:value.name);
+                      choiceActions->push(::{
+                        value.select(island);
+                        if (!value.keepInteractionMenu && windowEvent.canJumpToTag(name:'FieldInteraction')) ::<= {
+                          windowEvent.jumpToTag(name:'FieldInteraction', goBeforeTag:true, doResolveNext:true);
+                        }              
+                      })
+                    }
+                    
+                    return choices;
+                  }
+                )
                 
+
+              },
+              
+              renderable : {
+                render ::{
+                  // animate
+
+                  @:x = island.map.pointerX;
+                  @:y = island.map.pointerY
+                  when(target != empty && distance(x0:x, y0:y, x1:target.x, y1:target.y) > 0) ::<= {
+                    @newX = target.x * 0.3 + 0.7 *x;
+                    @newY = target.y * 0.3 + 0.7 *y;
+                    if (distance(x0:newX, y0:newY, x1:target.x, y1:target.y) <= 3) {
+                      newX = target.x;
+                      newY = target.y;
+                    }
+                    island.map.setPointer(
+                      x:newX->floor, 
+                      y:newY->floor
+                    );
+                    island.map.render();
+                    
+                      
+                    return windowEvent.RENDER_AGAIN;
+                  }
+                
+                
+                  @:hud = import(module:'core/graphics/hud.mt');
+                  island.map.render();
+                  hud.render(island);
+                  when(underFoot == empty || underFoot->size == 0) empty;
+
+
+                  
+                  @:lines = [];
+                  foreach(underFoot)::(i, arr) {
+
+
+                    lines->push(value:arr.data.field.name);
+
+                    //island.map.setPointer(
+                    //  x: arr.x,
+                    //  y: arr.y
+                    //);
+                  
+                  }
+                  
+                  
+                  
+                  canvas.renderTextFrameGeneral(
+                    title: 'Nearby:',
+                    topWeight : 1,
+                    leftWeight : 1,
+                    lines
+                  );
+                }
+              },
+              onMove ::(choice) {
+                @:x = island.map.pointerX
+                @:y = island.map.pointerY
+
+                @:possible = island.landmarks->filter(: 
+                  match(choice) {
+                    (windowEvent.CURSOR_ACTIONS.UP):
+                      ::(value) <- value.y < y,
+                    (windowEvent.CURSOR_ACTIONS.DOWN):
+                      ::(value) <- value.y > y,
+                    (windowEvent.CURSOR_ACTIONS.LEFT):
+                      ::(value) <- value.x < x,
+                    (windowEvent.CURSOR_ACTIONS.RIGHT):
+                      ::(value) <- value.x > x
+                  }
+                )->filter(::(value) <- value.field.discovered);
+                
+                // TODO: wrap
+                when(possible->size == 0) empty;
+                @dist = 999999999;
+                @closest;
+                foreach(possible) ::(k, v) {
+                  @d = distance(x0:x, y0:y, x1:v.x, y1:v.y);
+                  when (d == 0) empty;
+                  if (d < dist) {
+                    closest = v;
+                    dist = d;
+                  }
                 }
                 
-                
-                
-                canvas.renderTextFrameGeneral(
-                  title: 'Nearby:',
-                  topWeight : 1,
-                  leftWeight : 1,
-                  lines
-                );
+                target = closest
               }
-            },
-            onMove ::(choice) {
-              
-            }
-          );        
+            );     
+          }
+          
+          islandChoices();   
         }
         
         state.map.unobscureRadius(x:state.map.pointerX, y:state.map.pointerY, radius:5);
@@ -1511,6 +1697,7 @@ Island.database.newEntry(
         windowEvent.queueCursorMove(
           leftWeight: 1,
           topWeight: 1,
+          jumpTag,
           prompt: 'Traveling...',
           onMenu :: {
             showOverworld()
