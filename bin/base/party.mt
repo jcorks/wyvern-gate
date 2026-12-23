@@ -29,6 +29,12 @@
 
 @Hunger;
 
+@:TACTICS = {
+  CONTROL_LEADER : 0,
+  AUTO_UNLESS_CRITICAL : 1,
+  AUTO_ALWAYS : 2
+}
+
 @:Party = LoadableClass.create(
   name: 'Wyvern.Party',
   items : {
@@ -51,7 +57,9 @@
     firstEncounter : true,
     hunger : empty,
     bank : empty,
-    steps : 0
+    steps : 0,
+    tactics : TACTICS.CONTROL_LEADER
+    
   },
 
   define:::(this, state) {   
@@ -665,6 +673,11 @@
         state.members = [];      
       },
       
+      tactics : {
+        get :: <- state.tactics,
+        set ::(value) <- state.tactics = value
+      },
+      
       denyJoinPartyCount : {
         get ::<- state.denyJoinPartyCount,
         set ::(value) <- state.denyJoinPartyCount = value
@@ -674,7 +687,9 @@
         set ::(value) <- state.firstEncounter = value
       },
 
-      
+      TACTICS : {
+        get ::<- TACTICS
+      },
       karma : {
         get ::<- state.karma,
         set ::(value) <- state.karma = value

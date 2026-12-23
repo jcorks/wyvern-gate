@@ -67,6 +67,7 @@
   a.removeFramebuffer = getExternalFunction(:'wyvern_gate__native__canvas__removeFramebuffer');
   a.printFramebuffer = getExternalFunction(:'wyvern_gate__native__canvas__printFramebuffer');
   a.renderToFramebuffer = getExternalFunction(:'wyvern_gate__native__canvas__renderToFramebuffer');
+  a.renderFramebuffer = getExternalFunction(:'wyvern_gate__native__canvas__renderFramebuffer');
   a.setFramebufferList = getExternalFunction(:'wyvern_gate__native__canvas__setFramebufferList');
   a.drawText = getExternalFunction(:'wyvern_gate__native__canvas__drawText');
   a.drawChar = getExternalFunction(:'wyvern_gate__native__canvas__drawChar');
@@ -642,6 +643,34 @@ return class(
         render();
         currentFrame = lastFrame;
         
+      },
+      
+      // renders the current framebuffer
+      // Left and top can be used to control the origin
+      // of where to place the framebuffer content 
+      renderFramebuffer ::(id => Number, left, top) {
+        @:frame = frames[id];
+        if (frame == empty) 
+          error(:'No such frame ' + id);
+          
+        if (left == empty) left = 0;
+        if (top == empty) top = 0;
+        
+        //when(top == 0 && left == 0)
+        //  currentFrame = [...frame.textArray];
+
+        for(
+          if (top < 0) 0 else top, 
+          if (top+CANVAS_HEIGHT >= CANVAS_HEIGHT) CANVAS_HEIGHT else top+CANVAS_HEIGHT
+        ) ::(y) {      
+          for(
+            if (left < 0) 0 else left, 
+            if (left+CANVAS_WIDTH >= CANVAS_WIDTH) CANVAS_WIDTH else left+CANVAS_WIDTH
+          ) ::(x) {
+            @:iter = x +y * CANVAS_WIDTH
+            currentFrame[iter] = frame.textArray[iter];
+          }
+        }
       },
       
       // Given an object, assigns color hints to the renderer

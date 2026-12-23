@@ -530,6 +530,11 @@ return ::{
         ['Ziikaettaal', 'You have handled yourself well.'],
         ['Ziikaettaal', 'The special Keys you have been receiving... I will give you another where you may find the next shrine.'],
         ['', 'The party received The Wyvern Key of Thunder.'],          
+        
+        // Uh oh!!! We need a new ice wyvern reward...
+        //
+        //
+        /*
         ['Ziikaettaal', 'Ah, of course. Maybe it is only fair to give you something in return for getting this far.'],
         ::(location, field, doNext) {
           @:world = import(module:'base/world.mt');
@@ -544,6 +549,7 @@ return ::{
             }
           );
         },
+        */
         ['Ziikaettaal', 'I suppose it is now time to return you. '],
         ['', 'Ziikaettaal glows.'],
         ['Ziikaettaal', 'Chosen, the road ahead is still dangerous. Remember: seek the shrines with this new Key. We\'ll be waiting.'],

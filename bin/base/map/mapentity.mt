@@ -8,7 +8,7 @@
 @:random = import(module:'core/random.mt');
 @:Map = import(module:'core/map.mt');
 @:Location = import(module:'base/map/location.mt');
-
+@:FieldEvent = import(module:'base/event/field.mt');
 /*
   Some tasks to implement:
     "fight" -> when with party, fights normal, when with npc v npc, does damage to both every step.
@@ -102,10 +102,11 @@ MapEntity.Task.database.newEntry(
         base : Location.database.find(:'base:stairs-down-fake')
       )
       
-      location.x = mapEntity.position.x;
-      location.y = mapEntity.position.y;
+
       mapEntity.controller.field.addLocation(
-        location
+        location,
+        x : mapEntity.position.x,
+        y : mapEntity.position.y
       )
     }
   }
@@ -229,10 +230,10 @@ MapEntity.Task.database.newEntry(
       foreach(mapEntity.entities) ::(k, ent) {
         when(ent.isIncapacitated() == false) empty;
         mapEntity.controller.field.addLocation(
+          x:mapEntity.position.x,
+          y:mapEntity.position.y,
           location : Location.new(
             field: mapEntity.controller.field,
-            x:mapEntity.position.x,
-            y:mapEntity.position.y,
             ownedByHint: ent,
             base: Location.database.find(:'base:body')
           )
@@ -736,7 +737,7 @@ MapEntity.Task.database.newEntry(
         @tooClose = false;
         ::? {
           foreach(mapEntity.controller.mapEntities) ::(k, ent) {
-            when(isSpecter(:ent)) empty;
+            when(!isSpecter(:ent)) empty;
             
             specters->push(value:ent);
             when(ent == mapEntity) empty;
@@ -767,9 +768,13 @@ MapEntity.Task.database.newEntry(
         
         
         when (map.getDistanceFromItem(data:mapEntity) < CONTACT_DISTANCE) ::<= {
+          breakpoint();
           foreach(specters) ::(k, specter) {
             specter.remove();
           }
+          @:event = world.field.events->filter(::(value) <- value.base.id == 'base:item-specter')[0]
+          if (event != empty) 
+            world.field.removeEvent(:event)
 
           encounterSpecter(mapEntity);
         }
@@ -777,7 +782,7 @@ MapEntity.Task.database.newEntry(
 
         // get new routes and also squabble
         @:item = map.getItem(data:mapEntity);
-        @:nearby = getAllNearby(mapEntity, map)->filter(by::(value) <- isSpecter(:value));
+        @:nearby = getAllNearby(mapEntity, map)->filter(by::(value) <- value.data != empty && isSpecter(:value.data));
         @closestDist = 1000000;
         @closest;
         @squabbled = false;
@@ -1332,6 +1337,7 @@ MapEntity.Task.database.newEntry(
         lastPosition = this.position;
         isRemoved = true;
         this.controller.remove(entity:this);
+        breakpoint();
       },
       
       entities : {

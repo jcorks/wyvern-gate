@@ -400,6 +400,20 @@
         set ::(value) <- state.obscure = value,
         get ::<- state.obscure
       },
+      
+      // gets all chunk positions 
+      // as objects with x and y
+      getAllChunkPositions :: {
+        @:out = {};
+        foreach(state.chunks->keys) ::(k, posString) {
+          @:which = posString->split(token:',');
+          out->push(:{
+            x : Number.parse(:which[0]),
+            y : Number.parse(:which[1])
+          });
+        }
+        return out;
+      },
 
       
       loadScreenForProgressive::(x, y) {
@@ -805,7 +819,6 @@ Map =  LoadableClass.create(
     // A* finds a path from start to goal.
     // h is the heuristic function. h(n) estimates the cost to reach goal from node n.
     @:aStarPath::(start, goal, corners) { 
-      breakpoint();
       @:getNeighbors = if (corners)
         aStarGetNeighborsCorners
       else 
@@ -1160,7 +1173,8 @@ Map =  LoadableClass.create(
         y:top  + (mapSizeH/2)->floor     
       );
       
-      canvas.drawText(text:'Ø');
+      if (pointer.symbol->length > 0)
+        canvas.drawText(text:pointer.symbol);
       //canvas.debugLine = 'Frame took ' + (Time.getTicks() - ticks) + 'ms';
           
     }
@@ -1414,6 +1428,8 @@ Map =  LoadableClass.create(
         traits,
         name
       ) {
+        when(data == empty)
+          error(:'the data parameter for setItem cannot be empty')
         // default: plain item
         if (traits == empty) {
           traits = Map.TRAIT.DISCOVERED
@@ -1538,6 +1554,38 @@ Map =  LoadableClass.create(
           }
         }
       },
+      
+      // Gives a rough estimate of the bounds of the map, that is, 
+      // the X,Y positions that have actual data. The bounds returned are 
+      // "worst case" in the sense that the minX and minY will be LESS THAN 
+      // OR EQUAL TO the actual real minimum, and maxX and maxY will be GREATER 
+      // THAN OR EQUAL TO the actual real maximum
+      estimateBounds ::{
+        @:chunks = chunkManager.getAllChunkPositions();
+        when(chunks->size == 0) {
+          xMin: 0,
+          yMin: 0,
+          xMax: 0,
+          yMax: 0
+        }
+        @minX = chunks[0].x
+        @maxX = chunks[0].x
+        @minY = chunks[0].y
+        @maxY = chunks[0].y
+        
+        foreach(chunks) ::(k, chunk) {
+          if (chunk.x < minX) minX = chunk.x;
+          if (chunk.x > maxX) maxX = chunk.x;
+          if (chunk.y < minY) minY = chunk.y;
+          if (chunk.y > maxY) maxY = chunk.y;
+        }
+        return {
+          minX : minX * CHUNK_SIZE,
+          maxX : (maxX+1) * CHUNK_SIZE,
+          minY : minY * CHUNK_SIZE,
+          maxY : (maxY+1) * CHUNK_SIZE
+        }
+      },
 
       
       clearItems::(x, y) {
@@ -1584,11 +1632,15 @@ Map =  LoadableClass.create(
         get :: <- title
       },
       
+      pointerSymbol : {
+        set ::(value) <- pointer.symbol = value,
+        get :: <- pointer.symbol
+      },
+      
       setPointer::(
         x,
         y
       ) {
-        breakpoint();
         if (x == pointer.x &&
           y == pointer.y) empty;
       

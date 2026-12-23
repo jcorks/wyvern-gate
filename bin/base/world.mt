@@ -674,11 +674,7 @@
           field = value
           state.currentFieldID = -1;
           if (field) ::<= {
-            field.loadContent();
             state.currentFieldID = field.worldID;
-            foreach(this.party.quests) ::(k, quest) {
-              quest.enterField(:field);
-            }
           }
           if (isMean(:oldField) && isNotMean(:field))
             this.party.leaveDungeon(:oldField);
@@ -1018,7 +1014,7 @@
       // doesnt exist, it is made, saved, and set to the island
       loadIsland ::(key, skipSave, onDone => Function) {
         // get ID if none exists
-        if (key.islandID == 0) ::<= {
+        if (key.islandID <= 0) ::<= {
           key.islandID = this.getNextID();
         }
 

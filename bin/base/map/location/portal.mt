@@ -115,7 +115,7 @@
         location = parent; 
         if (fieldID) state.id = fieldID;
         if (linkedPortalID) state.linkedPortalID = linkedPortalID;
-
+        //breakpoint();
         
       },
 
@@ -124,7 +124,7 @@
       // This makes it so that the "other" portal 
       // will point to the same field as this portal
       addProxy::(other => Location.type) {
-        if (other.base.id != 'base:portal')
+        if (other.hasPortal == false)
           error(:'This is only relevant for base:portal locations');
         when (other.portal.proxyTarget != -1 && other.portal.proxyTarget != this.location.worldID)
           error(:'This portal is already chained with a different portal!');
@@ -171,7 +171,7 @@
         @:field = world.island.findField(:state.fieldID);
         ensureFieldExists()
         field.loadContent();
-        if (state.destinationWorldID == -1) ::<= {
+        if (state.destinationWorldID == -1 || world.island.findLocation(:state.destinationWorldID) == empty) ::<= {
           if (state.chainItems != empty) ::<= {
             foreach(state.chainItems) ::(k, v) {
               @:loc = location.field.island.findLocation(:v);
@@ -182,7 +182,7 @@
         }
       },
 
-      use ::(skipAnimation, onLoad, onReady, onPreload) {
+      use ::(skipAnimation, startAnimationRenderable, onLoad, onReady, onPreload) {
         @:world = import(module:'base/world.mt');
         when(state.proxyTarget != -1)
           world.island.findLocation(:state.proxyTarget).portal.use(
@@ -192,15 +192,15 @@
           );
       
         @:Field = import(module:'base/map/field.mt');
-
+        breakpoint();
         ensureFieldExists()
     
         @:currentField = world.field
         
         @:field = world.island.findField(:state.fieldID);
-        field.visit();
+        when(field.visit() == false) empty;
         field.travel(
-          startAnimationRenderable : currentField.map,
+          startAnimationRenderable : if (startAnimationRenderable != empty) startAnimationRenderable else currentField.map,
           skipAnimation, 
           onLoad ::(field) { 
             this.loadField();

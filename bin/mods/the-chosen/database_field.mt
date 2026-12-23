@@ -162,10 +162,19 @@ return ::{
       },
       events : {
         onVisit ::(field, island) {
-          if (field.floor == 0)
+          if (field.floor == 0) {
             windowEvent.queueMessage(
               text:"This place seems to shift before you..."
             );
+          }
+        },
+        
+        onLoadContent ::(field) {
+          if (field.floor == 0)
+            field.digEntrance(
+              linkedPortalID : 'landmark-portal'
+            );
+      
         }
       }
     }
@@ -227,7 +236,17 @@ return ::{
               text:"This place seems to shift before you..."
             );
         
+        },
+
+        onLoadContent ::(field) {
+          if (field.floor == 0)
+            field.digEntrance(
+              linkedPortalID : 'landmark-portal'
+            );
+
         }
+
+
       }
     }
   )
@@ -293,7 +312,18 @@ return ::{
               text:"This place seems to shift before you..."
             );
         
+        },
+
+
+        onLoadContent ::(field) {
+          if (field.floor == 0)
+            field.digEntrance(
+              linkedPortalID : 'landmark-portal'
+            );
+    
         }
+
+
       }
     }
   )
@@ -311,18 +341,18 @@ return ::{
         
         possible : [
     //          {id: 'Stairs Down', rarity:1},
-          {id: 'base:fountain', rarity:18},
-          {id: 'base:potion-shop', rarity: 17},
-          {id: 'base:wyvern-statue', rarity: 50},
-          {id: 'base:small-chest', rarity: 16},
-          {id: 'base:locked-chest', rarity: 40},
-          {id: 'base:magic-chest', rarity: 15},
+          {value:{id: 'base:fountain'}, rarity:18},
+          {value:{id: 'base:potion-shop'}, rarity: 17},
+          {value:{id: 'base:wyvern-statue'}, rarity: 50},
+          {value:{id: 'base:small-chest'}, rarity: 16},
+          {value:{id: 'base:locked-chest'}, rarity: 40},
+          {value:{id: 'base:magic-chest'}, rarity: 15},
 
-          {id: 'base:healing-circle', rarity:35},
+          {value:{id: 'base:healing-circle'}, rarity:35},
 
-          {id: 'base:clothing-shop', rarity: 100},
-          {id: 'base:fancy-shop', rarity: 50},
-          {id: 'base:enchantment-stand', rarity:10}
+          {value:{id: 'base:clothing-shop'}, rarity: 100},
+          {value:{id: 'base:fancy-shop'}, rarity: 50},
+          {value:{id: 'base:enchantment-stand'}, rarity:10}
 
         ],
         required : [
@@ -340,7 +370,8 @@ return ::{
         quotas : [2, 5, 4, 3, 5],
         required : [
           'base:dungeon-encounters',
-          'base:item-specter'
+          'base:item-specter',
+          'base:mimic'
         ]
       ),
       
@@ -365,7 +396,17 @@ return ::{
               text:"This place seems to shift before you..."
             );
         
+        },
+
+        onLoadContent ::(field) {
+          if (field.floor == 0)
+            field.digEntrance(
+              linkedPortalID : 'landmark-portal'
+            );
         }
+
+
+
       }
     }
   )

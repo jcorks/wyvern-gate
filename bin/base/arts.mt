@@ -2976,7 +2976,7 @@ Arts.database.newEntry(
       
       
       when(effects->size == 0)
-        windowEvent.queueMessage(:'Cleanse had no effect!');
+        windowEvent.queueMessage(text:'Cleanse had no effect!');
 
       @effect0 = random.pickArrayItem(:effects);
       @effect1;

@@ -1734,6 +1734,67 @@ static matteValue_t wyvern_gate__native__canvas__renderToFramebuffer(
     return matte_store_new_value(store);
 }
 
+
+static matteValue_t wyvern_gate__native__canvas__renderFramebuffer(
+    matteVM_t * vm,
+    matteValue_t fn,
+    const matteValue_t * args,
+    void * userData
+) {
+    WyvGateCanvas * cr = (WyvGateCanvas *)userData;
+    matteStore_t * store = matte_vm_get_store(vm);
+
+    CHECK_ARG(args[0], MATTE_VALUE_TYPE_NUMBER);
+    CHECK_ARG(args[0], MATTE_VALUE_TYPE_NUMBER);
+
+    uint32_t id = matte_value_as_number(store, args[0]);
+    
+    uint32_t i;
+    uint32_t * buffer = NULL;
+    for(i = 0; i < cr->frames_id->size; ++i) {
+        if (id == matte_array_at(cr->frames_id, uint32_t, i)) {
+            buffer = matte_array_at(cr->frames, uint32_t *, i);
+            break;
+        }
+    }
+    if (buffer == NULL) {
+        assert(!"No such frame.");
+    }
+
+    uint32_t left = 0;
+    uint32_t top = 0;
+    if (matte_value_type(args[1]) == MATTE_VALUE_TYPE_NUMBER) {
+        left = matte_value_as_number(store, args[1]);
+    }
+
+    if (matte_value_type(args[2]) == MATTE_VALUE_TYPE_NUMBER) {
+        top = matte_value_as_number(store, args[2]);
+    }
+
+  
+    int x = left;
+    int y = top;
+    int endX = cr->width+left;
+    int endY = cr->height+top;
+    
+    if (x < 0) x = 0;
+    if (endX > cr->width) endX = cr->width;
+    if (y < 0) y = 0;
+    if (endY > cr->height) endY = cr->height;
+    
+      for(; y < endY; ++y) {
+        int iterX;
+        // you can just memcpy it, you know
+        for(iterX = x; iterX < endX; ++iterX) {
+            int iter = iterX + y*cr->width;
+            cr->currentFrame[iter] = buffer[iter];
+        }
+    }
+    return matte_store_new_value(store);
+}
+
+
+
 static matteValue_t wyvern_gate__native__canvas__drawText(
     matteVM_t * vm,
     matteValue_t fn,
@@ -2463,6 +2524,17 @@ static matteValue_t wyvern_gate__native__canvas(
         NULL
     );
 
+    matte_add_external_function(
+        userData,
+        "wyvern_gate__native__canvas__renderFramebuffer",
+        wyvern_gate__native__canvas__renderFramebuffer,
+        cr,
+        
+        "id",
+        "x",
+        "y",
+        NULL
+    );
 
     matte_add_external_function(
         userData,

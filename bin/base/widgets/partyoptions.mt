@@ -347,6 +347,23 @@ return ::{
                 leftWeight: 1,
                 topWeight: 1,
                 choicesMatch : [
+                  'Tactics', ::<-
+                    windowEvent.queueChoices(
+                      leftWeight: 1,
+                      topWeight: 1,
+                      prompt: 'How should the party fight?',
+                      choices : [
+                        'Control leader',
+                        'Auto-battle unless in danger',
+                        'Auto-battle always'
+                      ],
+                      
+                      onChoice ::(choice) <-
+                        party.tactics = choice-1
+                    )
+                  ,
+                  
+                
                   'Make Leader', ::{
                     if (member == party.leader) ::<= {
                       windowEvent.queueMessage(text: member.name + ' is already the leader.');
@@ -386,7 +403,7 @@ return ::{
                   }
                    
                 ],
-                prompt: names[whom] + ': Team',
+                prompt: names[whom] + '\'s: Team',
                 keep: true,
                 canCancel: true            
               )

@@ -44,7 +44,8 @@
     forceTeam : empty,
     friendSpecies : empty,
     teamArchetype : empty,
-    townsfolk : false
+    townsfolk : false,
+    ignorePlacement : false
   },
   define:::(this, state) {
     @map_;
@@ -62,9 +63,12 @@
       
       // only add an entity when not visible. Makes it 
       // feel more alive and unknown
-      when (map_.isLocationVisible(x:tileX, y:tileY)) empty;
-      when (map_.itemsAt(x:tileX, y:tileY) == empty) empty;
-      
+      when(::?{
+        when(state.ignorePlacement) false
+        when (map_.isLocationVisible(x:tileX, y:tileY)) true;
+        when (map_.itemsAt(x:tileX, y:tileY) == empty) true;
+        return false
+      }) empty
 
       @ents;
       if (state.teamArchetype != empty) {
@@ -196,7 +200,11 @@
         
         // Optional array of friend species. Friend species never fight.
         // See MapEntity.addFriendSpecies()
-        friendSpecies
+        friendSpecies,
+        
+        // When true, ignores plcement context checks, mostly being 
+        // the "in visible trick" of placing outside of player view
+        ignorePlacement
 
       ) {
         state.maxEncounters = maxEncounters;
@@ -220,6 +228,8 @@
         state.id = generateID();
         state.teamArchetype = teamArchetype
         state.friendSpecies = friendSpecies
+        if (ignorePlacement == true)
+          state.ignorePlacement = true
       },    
     
       initialize::(

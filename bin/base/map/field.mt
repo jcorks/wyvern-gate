@@ -188,6 +188,27 @@ Field.database.newEntry(
             id:'base:home-inside'
           },
           rarity:20
+        },
+
+        {
+          value: {
+            name : 'Tavern',
+            symbol: '&',
+            id: 'base:tavern-inside'
+          },
+          
+          rarity: 50,
+          onlyOne : true
+        },
+        {
+          value: {
+            name : 'Blacksmith',
+            symbol: '/',
+            id: 'base:blacksmith-inside'
+          },
+          
+          rarity: 80,
+          onlyOne : true
         }
       ],
       required : [
@@ -195,17 +216,8 @@ Field.database.newEntry(
           name : 'Shop',
           symbol: '$',
           id: 'base:shop-inside'
-        },
-        {
-          name : 'Tavern',
-          symbol: '&',
-          id: 'base:tavern-inside'
-        },
-        {
-          name : 'Blacksmith',
-          symbol: '/',
-          id: 'base:blacksmith-inside'
-        },
+        }
+
 
         /*    
         {id:'base:arts-tecker'},
@@ -218,7 +230,7 @@ Field.database.newEntry(
     ),
     
     fieldEvents : random.Quota.create(
-      quotas : [0, 1, 2, 3]
+      //quotas : [0, 1, 2, 3]
     ),
     
     eventPreference : FieldEvent.KIND.PEACEFUL,
@@ -467,13 +479,6 @@ Field.database.newEntry(
       required : [
         {id:'base:ore-vein'},
         {id:'base:smelter'},
-        {
-          id:'base:portal',
-          overrideSymbol : '=',
-          data : {
-            linkedPortalID : 'landmark-portal'
-          }
-        }
       ]
 
     ),
@@ -492,7 +497,14 @@ Field.database.newEntry(
       roomAreaSizeLarge: 10,
       emptyAreaCount: 15
     },
-    events : {}
+    events : {
+      onLoadContent ::(field) {
+        if (field.floor == 0)
+          field.digEntrance(
+            linkedPortalID : 'landmark-portal'
+          );
+      }
+    }
     
   }
 )
@@ -512,15 +524,7 @@ Field.database.newEntry(
       ],
       required : [
         {id:'base:item'},
-        {id:'base:cave-hole'},
-
-        {
-          id:'base:portal',
-          overrideSymbol : '=',
-          data : {
-            linkedPortalID : 'landmark-portal'
-          }
-        }
+        {id:'base:cave-hole'}
       ]
     ),
     fieldEvents : random.Quota.create(),
@@ -536,7 +540,15 @@ Field.database.newEntry(
       roomAreaSizeLarge: 10,
       emptyAreaCount: 15
     },
-    events : {}
+    events : {
+      onLoadContent ::(field) {
+        if (field.floor == 0)
+          field.digEntrance(
+            linkedPortalID : 'landmark-portal'
+          );
+    
+      }    
+    }
     
   }
 )
@@ -572,7 +584,7 @@ Field.database.newEntry(
     ),
     eventPreference : FieldEvent.KIND.HOSTILE,
 
-    traits : 0,
+    traits : TRAIT.EPHEMERAL,
 
     fieldType : TYPE.DUNGEON,
     mapHint : {
@@ -595,14 +607,7 @@ Field.database.newEntry(
     
     objects : random.Quota.create(
       required : [
-        {id:'base:gate'},
-        {
-          id:'base:portal',
-          overrideSymbol : '=',
-          data : {
-            linkedPortalID : 'landmark-portal'
-          }
-        }
+        {id:'base:gate'}
       ]
     ),
     
@@ -623,7 +628,15 @@ Field.database.newEntry(
       roomAreaSizeLarge: 7,
       emptyAreaCount: 30
     },
-    events : {}
+    events : {
+      onLoadContent ::(field) {
+        if (field.floor == 0)
+          field.digEntrance(
+            linkedPortalID : 'landmark-portal'
+          );
+    
+      }    
+    }
   }
 )
 
@@ -748,7 +761,18 @@ Field.database.newEntry(
           windowEvent.queueMessage(text:'The entrance looks to be covered in rubble. There\'s no way to enter it again.');
           return false;
         }
+      },
+
+
+      onLoadContent ::(field) {
+        if (field.floor == 0)
+          field.digEntrance(
+            linkedPortalID : 'landmark-portal'
+          );
+    
       }
+
+
     }  
   }
 )
@@ -849,7 +873,7 @@ Field.database.newEntry(
       min: 4,
       max: 9,
       possible : [
-        {id: 'base:small-chest', rarity:5},
+        {value:{id: 'base:small-chest'}, rarity:5},
       ],
       required : [
         {id: 'base:large-chest'},
@@ -975,7 +999,7 @@ Field.database.newEntry(
 Field.database.newEntry(
   data: {
     name: 'Forest Cave',
-    id: 'base:forest',
+    id: 'base:forest-cave',
     symbol : 'T',
     peaceful: true,
     fieldType : TYPE.DUNGEON,
@@ -1231,11 +1255,11 @@ Field.database.newEntry(
         when(name == empty) empty;
       
         foreach(field.locations) ::(k, loc) {
-          when (loc.base.id == 'base:portal' && loc.hasPortal) ::<= {
+          when (loc.hasPortal) ::<= {
             @:location = field.island.findLocation(:loc.portal.destinationWorldID);
-            @:targetLocation = field.getLocationPositions(:location)[0];
+            @:targetLocation = location.field.getLocationPositions(:location)[0];
             
-            @:items = targetLocation.field.map.itemsAt(x:targetLocation.x, y:targetLocation.y);
+            @:items = location.field.map.itemsAt(x:targetLocation.x, y:targetLocation.y);
             when(items == empty) empty;
             
             foreach(items) ::(k, item) {
@@ -1414,26 +1438,10 @@ Field.database.newEntry(
     
     foreach(next[2]) ::(index, id) {
       @:data = pattern.objects[id];
-      @:location = Location.new(
-        base : Location.database.find(:data.id),
-        field : this,
-        data: data.data
-      );
-      
-      if (data.symbol != '')
-        location.symbol = data.symbol
-        
-      match(data.haloMode) {
-        (0): empty,
-        (1): location.halo = true,
-        (2): location.halo = false
-      }
-      this.addLocation(
-        location,
+      this.addLocationFromSpecification(
+        data,
         x : left + next[0],
-        y : top + next[1],
-        width: 1,
-        height : 1
+        y : top + next[1]
       );
     }
   }
@@ -1472,7 +1480,7 @@ Field.database.newEntry(
   
 }
 
-
+@unloadList = [];
 @:Field = databaseItemMutatorClass.create(  
   name : 'Wyvern.Field',
   statics : {
@@ -1714,7 +1722,7 @@ Field.database.newEntry(
             FieldEvent.database.getRandomFiltered(::(value) <- 
               value.kind == base.eventPreference &&
               value.tier <= island_.tier
-          )
+          ).id
         )
       )->map(::(value) <- 
         FieldEvent.new(
@@ -1832,7 +1840,74 @@ Field.database.newEntry(
           loadContent(base);              
       },
       
+      // convenience function for dungeons. Digs a bottom-facing 
+      // hole, clearing out 2 of the southmost walls, replacing them 
+      // with portals, and adding a light source at that location
+      digEntrance::(linkedPortalID) {
+        when(state.map == empty) error(:'Tried to dig an entrance on an unloaded field');
+        // lets use locations. start at the highest y value location, 
+        // then explore layer by layer
+        @:bounds = state.map.estimateBounds();
+
+
+        @:location = ::? {
+          for(bounds.maxY, bounds.minY) ::(y) {
+            for(bounds.minX, bounds.maxX) ::(x) {
+              if (
+                 state.map.isWalled(x,     y) &&
+                 state.map.isWalled(x:x+1, y) &&
+                !state.map.isWalled(x,     y:y-1) &&
+                !state.map.isWalled(x:x+1, y:y-1)
+              ) send(:{x:x, y:y})
+            }
+          }
+        }
+        
+          // welp. give up and just add a ladder i guess LMAO
+        when(location == empty)
+          this.addLocationFromSpecification(
+            data: {
+              id:'base:portal',
+              overrideSymbol : '=',
+              data : {
+                linkedPortalID : linkedPortalID
+              }
+            }
+          );        
+
+        state.map.disableWall(x:location.x,   y:location.y);
+        state.map.disableWall(x:location.x+1, y:location.y);
+        state.map.enableWall(x:location.x-1,   y:location.y+1);
+        state.map.enableWall(x:location.x+2,   y:location.y+1);
+
+        state.map.enableWall(x:location.x,   y:location.y+1);
+        state.map.enableWall(x:location.x+1, y:location.y+1);
+        state.map.setSceneryIndex(x:location.x, y:location.y, symbol:state.map.addScenerySymbol(:'_'));
+        state.map.setSceneryIndex(x:location.x+1, y:location.y, symbol:state.map.addScenerySymbol(:'_'));
+        state.map.setSceneryIndex(x:location.x, y:location.y+1, symbol:state.map.addScenerySymbol(:'`'));
+        state.map.setSceneryIndex(x:location.x+1, y:location.y+1, symbol:state.map.addScenerySymbol(:'`'));
+
+
+        this.addPortal(
+          x: location.x, 
+          y: location.y,
+          width: 2,
+          height: 1,
+          
+          portalData : {
+            linkedPortalID : linkedPortalID,
+            symbol : '▓'        
+          }
+        );
+      },
+      
+      // marks the field for unloading.
+      // For now this unloading happens in between a level transition
       unloadContent ::{
+        unloadList->push(:this);
+      },
+      
+      forceUnloadContent ::{
         if (state.map != empty) {
           @:island = this.island;
           foreach(this.locations) ::(k, location) {
@@ -2096,10 +2171,21 @@ Field.database.newEntry(
         };
         
         @:startup ::{
+          if (unloadList->size > 0) {
+            foreach(unloadList) ::(k, v) {
+              v.forceUnloadContent();
+            }
+            unloadList = [];
+          } 
+            
+        
           this.loadContent();
           @where = onLoad
           if (where != empty) ::<= {
             where(field);
+          }
+          foreach(world.party.quests) ::(k, quest) {
+            quest.enterField(:this);
           }
         }
         
@@ -2134,8 +2220,6 @@ Field.database.newEntry(
               x: if (choice == windowEvent.CURSOR_ACTIONS.RIGHT) 1 else if (choice == windowEvent.CURSOR_ACTIONS.LEFT) -1 else 0,
               y: if (choice == windowEvent.CURSOR_ACTIONS.DOWN)  1 else if (choice == windowEvent.CURSOR_ACTIONS.UP)   -1 else 0
             )) empty;
-            world.incrementTime(isStep:true);
-            field.step();
             stepCount += 1;
 
             
@@ -2149,6 +2233,11 @@ Field.database.newEntry(
             
             // cancel if we've arrived somewhere
             refreshNearby();
+
+
+            world.incrementTime(isStep:true);
+            field.step();
+
           }        
         )      
         if (skipAnimation == true)
@@ -2166,7 +2255,7 @@ Field.database.newEntry(
         @:field = this;
         @:world = import(module:'base/world.mt');
         when(world.field == this) empty;
-        when (state.base.emit(event:'onVisit', field:this, island:field.island) == false) empty;
+        when (state.base.emit(event:'onVisit', field:this, island:field.island) == false) false;
 
         if (world.field)
           world.field.leave();
@@ -2372,7 +2461,28 @@ Field.database.newEntry(
       },
       
 
-
+      addLocationFromSpecification::(data, x, y) {
+        @:location = Location.new(
+          base : Location.database.find(:data.id),
+          field : this,
+          data: data.data
+        );
+        
+        if (data.symbol != '' && data.symbol != empty)
+          location.symbol = data.symbol
+          
+        match(data.haloMode) {
+          (0): empty,
+          (1): location.halo = true,
+          (2): location.halo = false
+        }
+        this.addLocation(
+          location,
+          x, y, 
+          width: 1,
+          height : 1
+        );      
+      },
 
 
       addLocation ::(location, x, y, width, height, traits) {
@@ -2398,7 +2508,6 @@ Field.database.newEntry(
           x = area.x + (area.width/2)->floor
           y = area.y + (area.height/2)->floor
 
-          breakpoint();
         }
 
 
@@ -2417,6 +2526,7 @@ Field.database.newEntry(
 
         windowEvent.invalidateCache(:'VisitField');
         state.base.emit(event:'onAddLocation', field:this, location);
+        location.signalOnAddLocation();
         return loc;      
 
       },

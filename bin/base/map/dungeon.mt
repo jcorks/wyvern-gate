@@ -331,9 +331,9 @@
     ]
   );
   
-  
-  @:AREA_WIDTH  = random.integer(from:3, to:5);
-  @:AREA_HEIGHT = random.integer(from:3, to:4);
+  // gives it some girth without being CRAZY
+  @:AREA_WIDTH  = random.integer(from:7, to:11);
+  @:AREA_HEIGHT = random.pickArrayItem(:[2, 3, 3, 3]);
 
   @gridNodes = [];  
   
@@ -568,7 +568,6 @@
     }
     
     // Form groups
-    breakpoint()
     @iter = 0;
     for(0, AREA_HEIGHT) ::(y) {
       for(0, AREA_WIDTH) ::(x) {
@@ -585,7 +584,6 @@
       when(a->keycount > b->keycount)  1;
       return 0;
     });
-    breakpoint()
     
     // reset indices.
     foreach(groups) ::(index, group) {
@@ -593,7 +591,6 @@
         member.groupIndex = index;
       }
     }
-    breakpoint()
     
     
     @:leader = groups[groups->keycount-1];
@@ -604,7 +601,6 @@
     
     @:merge = ::{
       return ::? {
-        breakpoint()
 
         @nonLeaderCount = 0;
         @:leaderIndex = leader[0].groupIndex;
@@ -673,7 +669,6 @@
           iter += 1;
         }
       }
-      breakpoint()
       when(!restart) send();
       
       // ensureOneGroup failed, meaning there were 
@@ -2019,7 +2014,6 @@
             }
           }
         }
-        breakpoint();
         foreach(rooms) ::(k, v) <- 
           makeWallPerimeter(dims:v);
 

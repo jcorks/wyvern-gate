@@ -148,7 +148,13 @@
       _field.addLocation(location:locationLeft, traits : Map.TRAIT.DISCOVERED);
       _field.addLocation(location:locationRight, traits : Map.TRAIT.DISCOVERED);        
       */
-
+      _map.addArea(:
+        Map.Area.new(
+          x:left + 1, y: top + 5,
+          width: 4,
+          height: 2
+        )
+      );
     }  
     
     
@@ -507,6 +513,13 @@
 
 
         addLocations(name, locationLeft, locationRight, x:left + 2, y: top + 4);
+        _map.addArea(:
+          Map.Area.new(
+            x:left + 2, y: top + 5,
+            width: 4,
+            height: 2
+          )
+        );
        
         
 
@@ -524,6 +537,16 @@
         _map.clearScenery(x:left + 9, y: top + 4);
         
         addLocations(name, locationLeft, locationRight, x:left + 8, y: top + 4);
+        _map.addArea(:
+          Map.Area.new(
+            x:left + 8, y: top + 5,
+            width: 4,
+            height: 2
+          )
+        );
+
+
+
 
         if (symbol != empty) ::<= {
           @:index = _map.addScenerySymbol(character:symbol);
@@ -568,6 +591,15 @@
       
       
       addLocations(name, locationLeft, locationRight, x:left + 2, y: top + 7);
+
+      _map.addArea(:
+        Map.Area.new(
+          x:left + 1, y: top + 8,
+          width: 4,
+          height: 2
+        )
+      );
+
       
       
       if (symbol != empty) ::<= {

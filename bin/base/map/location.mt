@@ -84,6 +84,7 @@ Location.database.newEntry(data:{
 
 
 
+
 Location.database.newEntry(data:{
   id: 'base:sign',
   name: 'Sign',
@@ -158,6 +159,14 @@ Location.database.newEntry(data:{
   traits : TRAIT.ENTRANCE_HINT | TRAIT.INVISIBLE,
   
   events : {  
+    onCreate ::(location) {
+      
+      location.setupPortal(
+        fieldID:        if (location.data == empty) empty else location.data.linkedPortalFieldID,
+        linkedPortalID: if (location.data == empty) empty else location.data.linkedPortalID
+      )
+    
+    },
   
     onStep ::(location, entities) {
       location.portal.use();
@@ -1656,9 +1665,7 @@ Location.database.newEntry(data:{
 
   
   events : {  
-    onCreate ::(location) {
 
-    }
   }
 }) 
 
@@ -1765,7 +1772,7 @@ Location.database.newEntry(data:{
 
   
   events : {    
-    onCreate ::(location) {
+    onFieldAdd ::(location) {
       @:pos = location.field.getLocationPositions(:location)[0];
       location.field.map.enableWall(
         x : pos.x,
@@ -1796,7 +1803,7 @@ Location.database.newEntry(data:{
 
   
   events : {    
-    onCreate ::(location) {
+    onFieldAdd ::(location) {
       @:pos = location.field.getLocationPositions(:location)[0];
       location.field.map.enableWall(
         x : pos.x,
@@ -1831,7 +1838,7 @@ Location.database.newEntry(data:{
   
   events : {    
     
-    onCreate ::(location) {
+    onFieldAdd ::(location) {
       @:pos = location.field.getLocationPositions(:location)[0];
       location.field.map.enableWall(
         x : pos.x,
@@ -2798,6 +2805,9 @@ Location.database.newEntry(data:{
       
       // When the party takes a step in the field at all.
       'onFieldStep',
+      
+      // When the location is attached to a parent field 
+      'onFieldAdd'
     ]
   ),
   
@@ -2853,6 +2863,8 @@ Location.database.newEntry(data:{
         @:desc = random.pickArrayItem(list:base.descriptions);
         state.description = if (desc != empty) desc else "";
         base.emit(event:'onCreate', location:this);
+        
+        
         return this;
       },
       
@@ -2948,29 +2960,55 @@ Location.database.newEntry(data:{
         }
       },
       
+      
+      
+      
+      
+      /*
+        Controls portal mechanics
+        contrary to popular belief, ANY location can be a portal, not 
+        just base:portal! (base:portal is just a covenient vessel 
+        chosen as sacrifices for the Portal Cause, as it is empty and 
+        auto-handles portal setup consistently)
+        
+        base:portal calls setupPortal naturally, usually with 
+        data members that are statically setup, but any location be set up
+      */
+      
+      
+      // Sets up a portal. fieldID is the base Field ID (not world id) 
+      // that should be generated. linkedPortalID is the world ID of 
+      // the location that is the endpoint destinatin of this portal's use
+      setupPortal ::(fieldID, linkedPortalID) {
+        when(state.portal != empty) error(:'Portal set up!');
+        state.portal = Location.Portal.new(
+          parent:this, 
+          fieldID: fieldID, //state.data.linkedPortalFieldID,
+          linkedPortalID: linkedPortalID //state.data.linkedPortalID
+        )
+      },
+
+      // returns whether the location has had a portal set up
       hasPortal : {
         get::<- state.portal != empty
       },
       
+      
       portal : {
-        get ::{
-          when (state.portal != empty) state.portal
-          when (state.base.id != 'base:portal') empty;
-          state.portal = Location.Portal.new(
-            parent:this, 
-            fieldID:state.data.linkedPortalFieldID,
-            linkedPortalID: state.data.linkedPortalID
-          );
-          return state.portal;
-        }
+        get ::<- state.portal
       },
+
+
+
+
+
       
       x : {
-        get ::<- state.field.getLocationPositions(:this)[0].x
+        get ::<- field_.getLocationPositions(:this)[0].x
       },
 
       y : {
-        get ::<- state.field.getLocationPositions(:this)[0].y
+        get ::<- field_.getLocationPositions(:this)[0].y
       },
 
       
@@ -3036,6 +3074,8 @@ Location.database.newEntry(data:{
       incrementTime :: {
         state.base.emit(event:'onIncrementTime', location:this);
       },
+      
+      signalOnAddLocation ::<- state.base.emit(event:'onFieldAdd', location:this),
       
       lockWithPressurePlate :: {
         @:pressurePlate = field_.addLocation(

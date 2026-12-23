@@ -2280,23 +2280,21 @@ Interaction.newEntry(
 
 
             world.loadIsland(key, onDone::(island) {
-              @:gate = world.island.fields->filter(::(value) <- value.base.id == 'base:wyvern-gate')[0];
+              @:gate = world.island.landmarks->filter(::(value) <- value.base.id == 'base:wyvern-gate')[0];
               when(gate == empty)
                 error(:'Visiting an island in this manner requires a wyvern gate to exist on the target island.');
-              
-              
-              world.island.travelIntoField(
-                field:gate,
+
+              world.island.findLocation(:gate.portalID).portal.use(
+                startAnimationRenderable : {
+                  render ::{
+                    canvas.fill();
+                  }
+                },
                 onLoad ::{
-                  gate.loadContent();
-                  @:loc = gate.locations->filter(::(value) <- value.base.id == 'base:gate')[0];
+                  @:loc = world.field.locations->filter(::(value) <- value.base.id == 'base:gate')[0];
                   when(loc == empty)
                     error(:'Visiting a wyvern-gate field without a gate location is unsupported when traveling in this manner.');
-                    
-                  gate.map.setPointer(x:loc.x, y:loc.y);
-                },
-                
-                onReady ::{
+                  world.field.map.setPointer(x:loc.x, y:loc.y);
                 }
               );
             });
@@ -2387,7 +2385,7 @@ Interaction.newEntry(
       windowEvent.queueCustom(
         onEnter:: {
           @:instance = import(module:'base/instance.mt');
-          location.targetField.visit();
+          when(location.targetField.visit() == false) empty;
           location.targetField.map.setPointer(
             x:location.targetFieldEntry.x,
             y:location.targetFieldEntry.y
@@ -2442,7 +2440,7 @@ Interaction.newEntry(
       windowEvent.queueCustom(
         onEnter:: {
           @:instance = import(module:'base/instance.mt');
-          location.targetField.visit();
+          when(location.targetField.visit() == false) empty;
           location.targetField.map.setPointer(
             x:location.targetFieldEntry.x,
             y:location.targetFieldEntry.y
@@ -2498,23 +2496,29 @@ Interaction.newEntry(
       @:world = import(module:'base/world.mt');
       windowEvent.queueMessage(text: 'The stairs lead nowhere.');
 
-      @:items = location.field.map.itemsAt(x:location.x, y:location.y)->filter(::(value) <- value.data != location);
+      
+      @:x = location.x;
+      @:y = location.y;
+      @:items = location.field.mapEntityController.mapEntities->filter(
+        ::(value) <- value.position.x == x && value.position.y == y
+      );
+      breakpoint();
       when(items->size == 0) 
         empty;
 
       ::? {
         foreach(items) ::(k, v) {
-          if (v.data->type == MapEntity.type) ::<= {
+          if (v->type == MapEntity.type) ::<= {
             world.battle.start(
               party,              
               allies: party.members,
-              enemies: v.data.entities,
+              enemies: v.entities,
               field: {},
               onEnd::(result) {
                 @:instance = import(module:'base/instance.mt');
-                if (!world.battle.partyWon()) 
+                when (!world.battle.partyWon()) 
                   instance.gameOver(reason:'The party was wiped out.');
-
+                v.remove();
               }
             );        
             send();
@@ -2559,8 +2563,8 @@ Interaction.newEntry(
     isAvailable ::(location, party) <- true,
     interact ::(location, party) {
       @:world = import(module:'base/world.mt');
-
-      if (location.targetField == empty) ::<={
+      breakpoint();
+      if (location.targetField == empty || location.targetField.map == empty) ::<={
         @:Field = import(module:'base/map/field.mt');
         
 
@@ -2573,7 +2577,7 @@ Interaction.newEntry(
       }
       @:instance = import(module:'base/instance.mt');
 
-      location.targetField.visit();
+      when(location.targetField.visit() == false) empty
       location.targetField.map.setPointer(
         x:location.targetFieldEntry.x,
         y:location.targetFieldEntry.y
@@ -3708,12 +3712,32 @@ Interaction.newEntry(
     keepInteractionMenu : false,
     isAvailable ::(location, party) <- true,
     interact ::(location, party) {
+      @:Species = import(module:'base/entity/species.mt');
       @:world = import(module:'base/world.mt');
       @:items = [...location.inventory.items, ...location.inventory.loot];
-      when(items->size == 0)
+
+      @:speakingGhost = location.ownedBy.isDead && location.ownedBy.species.hasNoTrait(:Species.TRAIT.NO_COMMON_SPEAK);
+
+      when(items->size == 0) ::<= {
         windowEvent.queueMessage(text:location.ownedBy.name + '\'s body contained no items');
-      
+        if (speakingGhost)
+          windowEvent.queueMessage(
+            speaker: location.ownedBy.name,
+            text: '"What, you don\'t remember? You looted my COLD and DEAD body already..."'
+          )
+      }      
       windowEvent.queueMessage(text:'The party looted the body...');
+      
+      // too cheeky? its not common 
+      if (speakingGhost)
+        windowEvent.queueMessage(
+          speaker: location.ownedBy.name,
+          text:random.pickArrayItem(:[
+            '"Dude really. Looting me? I\'m like. Right here."',
+            '"I guess I literally cannot stop you, so yeah, loot my body I guess."'
+          ])
+        );
+      
       
       when(world.party.inventory.isFull) ::<= {
         windowEvent.queueMessage(text: '...but the party\'s inventory was full.');

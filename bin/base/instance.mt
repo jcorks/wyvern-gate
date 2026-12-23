@@ -106,7 +106,7 @@ import(module:'base/accolade/newrecord.mt');
 
   @needsDisplay = [];
   @bars;
-  @LIMIT = 3;
+  @LIMIT = 2;
   foreach(world.party.members) ::(k, member) {
     @:artsNames = [];
     @:artsBar = [];
@@ -122,7 +122,7 @@ import(module:'base/accolade/newrecord.mt');
       arts = preArts
       
       
-    foreach(preArts) ::(k, art) {
+    foreach(arts) ::(k, art) {
       @data = Arts.renderListItem(
         art
       );

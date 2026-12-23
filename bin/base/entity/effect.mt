@@ -1563,7 +1563,7 @@ Effect.newEntry(
   data : {
     name : 'Seed Stat Increase',
     id : 'base:seed',
-    description: 'Increases a base stat permanently.',
+    description: 'Increases base stats permanently.',
     stackable: false,
     tier : 99,
     traits : TRAIT.SPECIAL ,
@@ -1592,7 +1592,7 @@ Effect.newEntry(
   data : {
     name : 'Wyvern Flower',
     id : 'base:wyvern-flower',
-    description: 'Increases base stats permanently.',
+    description: 'Greatly increases base stats permanently.',
     stackable: false,
     tier : 99,
     traits : TRAIT.SPECIAL ,
@@ -3078,7 +3078,6 @@ Effect.newEntry(
             render :: {
               @:id = which.base.id;
               when(id == empty) empty;
-              breakpoint();
               Arts.renderArt(
                 user:holder,
                 id,
@@ -3470,7 +3469,6 @@ Effect.newEntry(
       },
       
       onRemoveEffect ::(from, item, holder) {
-        breakpoint();
         windowEvent.queueMessage(text:holder.name + ' came to their senses!');
       }
     }
@@ -3843,7 +3841,6 @@ Effect.newEntry(
       },
       
       onRemoveEffect ::(from, item, holder) {
-        breakpoint();
         windowEvent.queueMessage(text:holder.name + " is no longer bleeding out.");
       },        
       
@@ -4204,7 +4201,6 @@ Effect.newEntry(
       },
       
       onRemoveEffect ::(from, item, holder) {
-        breakpoint();
         windowEvent.queueMessage(text:holder.name + " is no longer paralyzed.");
       }
     }
@@ -6041,7 +6037,7 @@ Effect.newEntry(
 
       onPreAttackOther ::(from, item, holder, to, damage, targetPart, overrideTarget, targetPart) {
         windowEvent.queueMessage(
-          text: holder.name + '\'s Shield Aura reduced the moved effectiveness!'
+          text: holder.name + '\'s Shield Aura reduced the move\'s effectiveness!'
         );
 
         damage.amount -= 1;

@@ -128,6 +128,17 @@
   "onPostHeal",
 
 
+
+  // About:    Called when this entity blocks an attack
+  //           Most commonly from the Def V Dex calc or part matching
+  // returns:  ignored 
+  // args:
+  //   - data:   Generic data per-effect.
+  //   - attacker: the one attacking
+  //   - damage: the info about the damaged
+  //   - targetPart: the part chosen by the attacker to attack
+  "onPreBlock",
+
   // About:    Called when this entity blocks an attack
   //           Most commonly from the Def V Dex calc or part matching
   // returns:  ignored 

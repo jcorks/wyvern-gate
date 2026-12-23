@@ -29,7 +29,6 @@
       @:Scene = import(module:'base/scene.mt');            
       @:instance = import(module:'base/instance.mt');
       // the changeling
-      breakpoint();
       when (world.party.members->size == 0) ::<= {
         Scene.start(id:'thechosen:scene_intro_changeling', onDone::{        
           @:changeling = world.island.newInhabitant(
@@ -52,7 +51,7 @@
       if (world.field == empty)
         world.island.travel()     
       else ::<= {
-        world.island.travelIntoField(field:world.field);     
+        world.field.travel();     
       }
       
       
@@ -267,7 +266,7 @@
     
     onDeath ::(data, entity) {
       @:world = import(module:'base/world.mt');
-      world.party.remove(member:entity);    
+      //world.party.remove(member:entity);    
     }
   },
   ignoreHunger : false,

@@ -29,7 +29,11 @@ FieldEvent.database.newEntry(
         symbol : 'x',
         speciesID : 'base:wyvern-specter',
         professionID : 'base:wyvern-specter',
-        maxEncounters : if (parent.field.floor == 0 || parent.field.floor%3 != 0) 0 else 3,
+        
+        // max encounters RLLY hig bc they get "destroyed" when 
+        // theyre too close (this is to maximize coverage / spread of the 
+        // specters so that its harder for the player to avoid)
+        maxEncounters : if (parent.field.floor == 0 || parent.field.floor%3 != 0) 0 else 99999999,
         maxSimultaneousEncounters : 3,
         membersPerTeam : if (parent.field.island.tier > 2 && random.try(percentSuccess:35)) 2 else 1,
         townsfolk: false,
@@ -510,8 +514,9 @@ FieldEvent.database.newEntry(
     kind : KIND.HOSTILE,
     tier : 1,
     rarity : 100,
-    startup ::(parent, x, y) <-
-      Encounter.new(
+    startup ::(parent, x, y) {
+      breakpoint();
+      return Encounter.new(
         parent,
         name : 'the Mimic',
         symbol : '\\',
@@ -519,6 +524,7 @@ FieldEvent.database.newEntry(
         professionID : 'base:mimic',
         maxEncounters : if (parent.field.floor == 0) 0 else 1,
         maxSimultaneousEncounters : 1,
+        ignorePlacement : true,
         townsfolk: false,
         
         upkeepTasks : [
@@ -529,7 +535,7 @@ FieldEvent.database.newEntry(
           'base:to-body'
         ]
       )
-    ,
+    },
 
     events : {
       onStep ::(data, field) {
@@ -1042,6 +1048,10 @@ FieldEvent.database.newEntry(
           field:field_,
           data:state.data
         );
+      },
+      
+      data : {
+        get ::<- state.data
       },
 
       

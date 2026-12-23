@@ -163,18 +163,19 @@ Island.database.newEntry(
   data : {
     id : 'base:normal-island',
     landmarks : random.Quota.create(
-      min: 6,
-      max : 10,
+      quotas : [
+        2, 2, 2, 2, 5, 7, 9, 7, 4, 10  
+      ],
       required : [
         'base:wyvern-gate',
-        'base:lost-shrine',
-        'base:mine',
       ],
 
       possible : [
+        {value:'base:lost-shrine', rarity:20, onlyOne:true},
+
         {value:'base:city', rarity: 30},
         {value:'base:town', rarity: 10},
-        {value:'base:forest', rarity: 20},
+        {value:'base:forest-cave', rarity: 20},
         {value:'base:villa', rarity: 40},
         {value:'base:mine', rarity: 20},
         {value:'base:cave', rarity: 10},
@@ -313,7 +314,24 @@ Island.database.newEntry(
     midmap : empty,
     
     // List of biome IDs
-    biomes : empty
+    biomes : empty,
+
+    // Computed quota list of landmarks. Used when loadMap() is called.
+    landmarkQuotaIDs : empty,
+    
+    // Packed coordate (''+x+','+y) corresponding to a danger level.
+    // danger levels start at 0 and "radiate" away from roads.
+    // Only accessible coordinates have a danger level, so danger 
+    // keys can be used as areas to place future landmarks or have events.
+    // Handy!
+    // All road positions have danger level 0. In fact, extracting all 
+    // road positions can be done by filtering all keys that have danger 
+    // level 0.
+    posToDanger : empty,
+    
+    // The maximum danger level on this island, used to rescale danger levels.
+    maxDanger : 0
+
   },
   
   database : Database.new(
@@ -348,6 +366,8 @@ Island.database.newEntry(
     
     @fields = [];
     @locations = [];
+    
+
 
     @:bridgeAllLandmarks ::{
       @:map = state.map;
@@ -427,6 +447,55 @@ Island.database.newEntry(
         connected[self] = true;
         createBridge(from:self, to:closest);
       } 
+      
+      // now compute the danger zones 
+      state.posToDanger = {};
+      foreach(bridged) ::(k, v) {
+        state.posToDanger[k] = 0;
+      }
+      
+      @:posToID ::(x, y) <- ''+x+','+y
+      ::? {
+        state.maxDanger = 1;
+        @:shortList = {}
+        @:add::(x, y, level) {
+          @:id = posToID(x, y);
+          when(state.posToDanger[id] != empty) empty;
+          when(map.isWalled(x, y)) empty;
+          shortList->push(:[x, y]);
+          state.posToDanger[id] = level;
+          if (level > state.maxDanger) state.maxDanger = level;
+          /*
+          map.setSceneryIndex(
+            x: x,
+            y: y,
+            symbol: map.addScenerySymbol(:''+level)
+          );
+          */
+        }
+        @:addRadius::(x, y) {
+          @:id = posToID(x, y);
+          @:level = state.posToDanger[id];
+          add(x:x+1, y:y, level:level+1);
+          add(x:x-1, y:y, level:level+1);
+          add(x:x, y:y-1, level:level+1);
+          add(x:x, y:y+1, level:level+1);
+        }
+        foreach(state.posToDanger) ::(k, v) {
+          @:pos = k->split(:',');
+          addRadius(
+            x:Number.parse(:pos[0]), 
+            y:Number.parse(:pos[1])
+          );
+        }
+      
+        forever ::{
+          when(shortList->size == 0) send();
+          @:next = shortList[0];
+          shortList->remove(key:0);
+          addRadius(x:next[0], y:next[1]);
+        }
+      }
     }
 
     // augments an entity based on the current tier
@@ -578,7 +647,20 @@ Island.database.newEntry(
       entity.equipAllProfessionArts();  
     }
 
-
+    @:getMapPointer ::{
+      @out = state.map.getAllItemData()->filter(::(value) <- value->type != Landmark.type)[0]
+      when (out != empty) out;
+      
+      state.map.setItem(
+        data : {},
+        x : 0,
+        y : 0,
+        symbol : 'Ø',
+        traits : Map.TRAIT.HAS_HALO | Map.TRAIT.DISCOVERED,
+        name : 'Party'
+      )  
+      return getMapPointer();    
+    }
     
     this.interface = {
       initialize:: { 
@@ -606,7 +688,14 @@ Island.database.newEntry(
 
  
         ::<= {
-          @factor = random.number()*50+80;
+          // The island resizes based on the landmark count BUT.....
+          // islands can still have some say by specifying a min / max size 
+          //
+          // also notice the imbalanced width v height. Its because 
+          // characters are so tall and terminals are so wide.....
+          //
+          state.landmarkQuotaIDs = random.Quota.generateList(quota:base.landmarks);
+          @factor = 25 + 10 * state.landmarkQuotaIDs->size;
           @sizeW  = (factor)->floor;
           @sizeH  = (factor*0.5)->floor;
           
@@ -677,7 +766,6 @@ Island.database.newEntry(
       
       afterLoad ::{          
         // chunk pos == overworld map pos
-        breakpoint();
         if (state.midmap) {
           state.midmap.map.chunkEvents.installHook(
             event : 'onCreateChunk',
@@ -692,20 +780,45 @@ Island.database.newEntry(
         }
       },
       
+      // Gets a position for events and such with the given danger level 
+      //
+      getPlacementLocation::(dangerTarget, dangerVariance, dangerLevelMinimum) {
+        @:d = random.range(from:dangerTarget - dangerVariance/2, to:dangerTarget + dangerVariance/2);
+        @level = (d * state.maxDanger)->round;
+        if (dangerLevelMinimum != empty && level < dangerLevelMinimum)
+          level = dangerLevelMinimum;
+          
+        
+        @:possible = {}
+        foreach(state.posToDanger) ::(id, danger) {
+          when(danger == level)
+            possible->push(:id);
+        }
+        @:pos = random.pickArrayItem(:possible)->split(:',');
+        return {
+          x:Number.parse(:pos[0]), 
+          y:Number.parse(:pos[1])
+        }
+      },
+      
+      
       
       // Takes a good amount of time and overrides the current 
       // visual set.
       // calls end function after
       loadMap ::(onDone, extraFields) {
         @:base = state.base;
+        if (state.map != empty)
+          error(:'Map was already loaded!');
         
         @:baseOnDone = ::{
           state.map.title = '';
+          state.map.pointerSymbol = '';
+
 
 
           
-
-          foreach(random.Quota.generateList(quota:base.landmarks)) ::(i, fieldName) {
+          foreach(state.landmarkQuotaIDs) ::(i, fieldName) {
             this.addLandmark(
               landmark: Landmark.new(parent:this, base:Landmark.database.find(id:fieldName))
             )          
@@ -736,6 +849,7 @@ Island.database.newEntry(
         
         @:BiomeCell = import(:'base/map/biomecell.mt');
         state.biomes = random.Quota.generateList(quota:base.biomes);
+        breakpoint();
         LargeMap.create(
           parent:this, 
           sizeW:state.sizeW, 
@@ -743,6 +857,7 @@ Island.database.newEntry(
           // TODO use actual symbols eventually
           symbols:(state.biomes)->map(::(value) <- BiomeCell.find(:value).overworldSymbol),
           onDone ::(map) {
+            breakpoint();
             state.map = map;
             // connect all known fields
             baseOnDone();
@@ -940,6 +1055,7 @@ Island.database.newEntry(
         @:ns = state.map.addScenerySymbol(:'`');
         for(loc.y-1, loc.y+2) ::(y) {
           for(loc.x-1, loc.x+2) ::(x) {
+            when (x == loc.x && y == loc.y) empty;
             state.map.setSceneryIndex(x, y, symbol:ns);
           }        
         }
@@ -1047,7 +1163,7 @@ Island.database.newEntry(
       },
       
       landmarks : {
-        get ::<- [...state.map.getAllItemData()]
+        get ::<- [...state.map.getAllItemData()->filter(::(value) <- value->type == Landmark.type)]
       },
       
       fields : {
@@ -1069,44 +1185,13 @@ Island.database.newEntry(
         }
       },
       
-      // Combines island.travel and field.travel in one seamless operation
-      // The mechanics of the arguments follow travel()
-      travelIntoField::(field, onLoad, onReady, startAnimationRenderable) {
-        if (startAnimationRenderable == empty)
-          startAnimationRenderable = {
-            render ::<- canvas.fill()
-          }
-
-        windowEvent.queueCustom(
-          renderable : startAnimationRenderable,
-          onLeave ::{
-            canvas.freeze();
-            this.travel(
-              skipAnimation: true,
-              onLoad ::(field) {
-                field.loadContent()
-              },
-              onReady::{
-                field.visit();
-                field.travel(
-                  startAnimationRenderable,
-                  onLoad ::(field){
-                    canvas.thaw();
-                    if (onLoad) onLoad();
-                  },
-                  
-                  onReady
-                )
-              }
-            );
-
-          }
-        )       
-        windowEvent.forceResolveNext();
-      },
-      
       state : {
         get ::<- state
+      },
+      
+      discoverLandmark ::(landmark) {
+        landmark.field.discover();
+        this.map.discover(data:landmark);                      
       },
 
       travelOverworld ::(onLoad, onReady, startAnimationRenderable, skipAnimation) {  
@@ -1132,7 +1217,7 @@ Island.database.newEntry(
         @steps = 0;
         island.map.title = island.name + ' : ' + world.timeString;
 
-        @:visitField::(field) {
+        @:visitLandmark::(field) {
           when (field.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN)) ::<= {
             windowEvent.queueMessage(
               text: "It may be difficult to return... "
@@ -1222,12 +1307,11 @@ Island.database.newEntry(
                 underFoot = island.map.getNamedItemsUnderPointerRadius(radius:5);
                 
                 foreach(underFoot)::(i, arr) {
-                  arr.data.field.discover();
-                  island.map.discover(data:arr.data);                      
+                  this.discoverLandmark(:arr.data);
                 }
                 @:underunderFoot = island.map.getNamedItemsUnderPointer();
                 if (underunderFoot != empty && underunderFoot->size == 1)
-                  visitField(:underunderFoot[0].data);                
+                  visitLandmark(:underunderFoot[0].data);                
 
               }
             );
@@ -1278,7 +1362,7 @@ Island.database.newEntry(
                 foreach(visitable)::(i, vis) {
                   choices->push(value:'Visit ' + vis.name); 
                   choiceActions->push(::{
-                    visitField(:vis.data);                
+                    visitLandmark(:vis.data);                
                   });       
                 }
               }
@@ -1394,6 +1478,7 @@ Island.database.newEntry(
         return ::? {
           foreach(state.map.getAllItemData()) ::(k, item) {
             when(item == empty) empty;
+            when(item->type != Landmark.type) empty;
             when(item != landmark) empty;
             send(:{
               x : item.x,
@@ -1443,25 +1528,7 @@ Island.database.newEntry(
         @steps = 0;
         island.map.title = island.name + ' : ' + world.timeString;
 
-        @:visitField::(field) {
-          when (field.base.hasTraits(:Field.TRAIT.POINT_OF_NO_RETURN)) ::<= {
-            windowEvent.queueMessage(
-              text: "It may be difficult to return... "
-            );
-            windowEvent.queueAskBoolean(
-              prompt:'Enter?',
-              onChoice::(which) {
-                if (which == true) {
-                  field.visit();
-                  field.travel();
-                }
-              }
-            )
-          }
-          field.visit();              
-          field.travel();
-        }
-        
+
         
         @:showOverworld ::{
 
@@ -1539,6 +1606,92 @@ Island.database.newEntry(
               x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
               y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
             );
+            state.map.moveItem(
+              data : getMapPointer(),
+              x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
+              y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
+            );
+            
+            @:islandMapRenderable = {
+              render ::{
+                // animate
+                underFoot = island.map.getNamedItemsUnderPointerRadius(radius:5)->filter(::(value) <- value.data->type == Landmark.type);
+
+                @:x = island.map.pointerX;
+                @:y = island.map.pointerY
+                when(target != empty && distance(x0:x, y0:y, x1:target.x, y1:target.y) > 0) ::<= {
+                  @newX = target.x * 0.5 + 0.5 *x;
+                  @newY = target.y * 0.5 + 0.5 *y;
+                  if (distance(x0:newX, y0:newY, x1:target.x, y1:target.y) <= 3) {
+                    newX = target.x;
+                    newY = target.y;
+                  }
+                  island.map.setPointer(
+                    x:newX->round, 
+                    y:newY->round
+                  );
+                  island.map.render();
+                  
+                    
+                  return windowEvent.RENDER_AGAIN;
+                }
+              
+              
+                @:hud = import(module:'core/graphics/hud.mt');
+                island.map.render();
+                hud.render(island);
+                when(underFoot == empty || underFoot->size == 0) empty;
+
+
+                
+                @:lines = [];
+                foreach(underFoot)::(i, arr) {
+
+
+                  lines->push(value:arr.data.field.name);
+
+                  //island.map.setPointer(
+                  //  x: arr.x,
+                  //  y: arr.y
+                  //);
+                
+                }
+                
+                
+                
+                canvas.renderTextFrameGeneral(
+                  title: 'At cursor: ',
+                  topWeight : 1,
+                  leftWeight : 1,
+                  lines
+                );
+              }
+            }
+
+
+            @:visitLandmark::(landmark) {
+            
+              @:pos = this.getLandmarkPosition(:landmark);
+              state.map.setPointer(
+                x: pos.x,
+                y: pos.y          
+              )
+              state.midmap.map.setPointer(
+                x: pos.x * Map.CHUNK_SIZE,
+                y: pos.y * Map.CHUNK_SIZE          
+              )
+              state.map.moveItem(
+                data : getMapPointer(),
+                x:pos.x,
+                y:pos.y
+              );
+              
+              this.travel(
+                startAnimationRenderable : islandMapRenderable
+              );
+            }
+            
+            
             windowEvent.queueCursorMove(
               leftWeight: 1,
               topWeight: 1,
@@ -1549,6 +1702,7 @@ Island.database.newEntry(
                   canCancel: true,
                   leftWeight: 1,
                   topWeight : 1,
+                  onChoice ::(choice) <- choiceActions[choice-1](),
                   onGetChoices ::{
                     choices = [];
                     choiceActions = [];
@@ -1556,21 +1710,13 @@ Island.database.newEntry(
 
                     if (visitable != empty) ::<= {
                       foreach(visitable)::(i, vis) {
-                        choices->push(value:'Visit ' + vis.name); 
+                        when(vis.data->type != Landmark.type) empty;
+                        choices->push(value:'Fast Travel to ' + vis.name); 
                         choiceActions->push(::{
-                          visitField(:vis.data);                
+                          
+                          visitLandmark(:vis.data);                
                         });       
                       }
-                    }
-                    
-                    foreach(islandOptions) ::(k, value) {
-                      choices->push(:value.name);
-                      choiceActions->push(::{
-                        value.select(island);
-                        if (!value.keepInteractionMenu && windowEvent.canJumpToTag(name:'FieldInteraction')) ::<= {
-                          windowEvent.jumpToTag(name:'FieldInteraction', goBeforeTag:true, doResolveNext:true);
-                        }              
-                      })
                     }
                     
                     return choices;
@@ -1580,76 +1726,59 @@ Island.database.newEntry(
 
               },
               
-              renderable : {
-                render ::{
-                  // animate
-
-                  @:x = island.map.pointerX;
-                  @:y = island.map.pointerY
-                  when(target != empty && distance(x0:x, y0:y, x1:target.x, y1:target.y) > 0) ::<= {
-                    @newX = target.x * 0.3 + 0.7 *x;
-                    @newY = target.y * 0.3 + 0.7 *y;
-                    if (distance(x0:newX, y0:newY, x1:target.x, y1:target.y) <= 3) {
-                      newX = target.x;
-                      newY = target.y;
-                    }
-                    island.map.setPointer(
-                      x:newX->floor, 
-                      y:newY->floor
-                    );
-                    island.map.render();
-                    
-                      
-                    return windowEvent.RENDER_AGAIN;
-                  }
-                
-                
-                  @:hud = import(module:'core/graphics/hud.mt');
-                  island.map.render();
-                  hud.render(island);
-                  when(underFoot == empty || underFoot->size == 0) empty;
-
-
-                  
-                  @:lines = [];
-                  foreach(underFoot)::(i, arr) {
-
-
-                    lines->push(value:arr.data.field.name);
-
-                    //island.map.setPointer(
-                    //  x: arr.x,
-                    //  y: arr.y
-                    //);
-                  
-                  }
-                  
-                  
-                  
-                  canvas.renderTextFrameGeneral(
-                    title: 'Nearby:',
-                    topWeight : 1,
-                    leftWeight : 1,
-                    lines
-                  );
-                }
-              },
+              renderable : islandMapRenderable,
               onMove ::(choice) {
                 @:x = island.map.pointerX
                 @:y = island.map.pointerY
 
-                @:possible = island.landmarks->filter(: 
-                  match(choice) {
-                    (windowEvent.CURSOR_ACTIONS.UP):
-                      ::(value) <- value.y < y,
-                    (windowEvent.CURSOR_ACTIONS.DOWN):
-                      ::(value) <- value.y > y,
-                    (windowEvent.CURSOR_ACTIONS.LEFT):
-                      ::(value) <- value.x < x,
-                    (windowEvent.CURSOR_ACTIONS.RIGHT):
-                      ::(value) <- value.x > x
+                @:filterDirection::(value) {
+                  @:diff = {
+                    x : value.x - x,
+                    y : value.y - y
                   }
-                )->filter(::(value) <- value.field.discovered);
+                  @:len = (diff.x**2 + diff.y**2)**0.5
+                  diff.x /= len;
+                  diff.y /= len;
+                  
+                  // i always kinda liked trig. unit circle magic is cool
+                  // speaking of which with AI doin its thang, im gonna add more comments
+                  // from now on. intentional marks etc etc
+                  @other = match(choice) {
+                    (windowEvent.CURSOR_ACTIONS.UP):    {x:0, y:-1},
+                    (windowEvent.CURSOR_ACTIONS.DOWN):  {x:0, y:1},
+                    (windowEvent.CURSOR_ACTIONS.LEFT):  {x:-1, y:0},
+                    (windowEvent.CURSOR_ACTIONS.RIGHT): {x:1, y:0}
+                  }
+
+                  @dot = diff.x * other.x + diff.y * other.y;
+                  @theta = dot->acos
+                  return theta <= Number.PI() * (1/4)
+                }
+                @:allPossible = island.landmarks->filter(::(value) <- value.field.discovered);
+                
+                
+                // first try prioritize general direction first
+                @possible = allPossible->filter(:filterDirection);
+                
+                
+                // this might be wonky
+                if (possible->size == 0) 
+                  possible = allPossible->filter(::(value) <- 
+                    match(choice) {
+                      (windowEvent.CURSOR_ACTIONS.UP):
+                        value.y < y,
+
+                      (windowEvent.CURSOR_ACTIONS.DOWN):
+                        value.y > y,
+
+                      (windowEvent.CURSOR_ACTIONS.LEFT):
+                        value.x < x,
+
+                      (windowEvent.CURSOR_ACTIONS.RIGHT):
+                        value.x > x
+                    }
+                  )
+                      
                 
                 // TODO: wrap
                 when(possible->size == 0) empty;
@@ -1761,9 +1890,16 @@ Island.database.newEntry(
               x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
               y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
             );
-            underFoot = island.map.getNamedItemsUnderPointerRadius(radius:5);
-            
+            state.map.moveItem(
+              data : getMapPointer(),
+              x:(state.midmap.map.pointerX / Map.CHUNK_SIZE)->floor,
+              y:(state.midmap.map.pointerY / Map.CHUNK_SIZE)->floor
+            );
+
+
+            underFoot = island.map.getNamedItemsUnderPointerRadius(radius:5)->filter(::(value) <- value.data->type == Landmark.type);
             foreach(underFoot)::(i, arr) {
+              when(arr.data->type != Landmark.type) empty;
               arr.data.field.discover();
               island.map.discover(data:arr.data);                      
             }

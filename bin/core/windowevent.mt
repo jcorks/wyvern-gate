@@ -477,7 +477,10 @@
         
           if (markedError == false) ::<= {
             markedError = true;
-            canvas.thaw();
+            // Silly, but can help with most errors
+            for(0, 100) ::(i) {
+              canvas.thaw();
+            }
             this.queueReader(
               lines : [
                 'Unfortunately due to the Unexpected, an Error has Occurred.',
@@ -2208,7 +2211,6 @@
           else {
             if (onFinish != empty) {
               finished = true;
-              breakpoint();
               onFinish(:false);
             }          
           }
@@ -2221,7 +2223,6 @@
           onFrameRendered : onFrameRendered,
           onLeave ::{
             if (onFinish != empty && finished == false) ::<= {
-              breakpoint();
               onFinish(:false);
             }
           }

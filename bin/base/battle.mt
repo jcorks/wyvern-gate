@@ -626,6 +626,11 @@
         onEvict_ = onEvict;
         onTurnPrep_ = onTurnPrep;
         @:world = import(module:'base/world.mt')
+
+        autoBattle = world.party.tactics == world.party.TACTICS.AUTO_ALWAYS ||
+                     world.party.tactics == world.party.TACTICS.AUTO_UNLESS_CRITICAL
+
+
         foreach(allies) ::(k, v) {
           if (world.party.isMember(:v)) ::<= {
             v.addOpinion(
@@ -913,7 +918,6 @@
 
                 when(ended) ::<= {
                   if (windowEvent.hasAnyQueued() == false) ::<= {
-                    breakpoint();
                     battleEnd();                
                   }
                 }

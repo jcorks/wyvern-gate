@@ -707,7 +707,6 @@ return {
         if (entity.data.quest == empty) ::<= {
           quest = 
             Quest.new(
-              field : location.field,
               issuer : entity,
               rank : Quest.RANK.NONE,
               base : Quest.database.find(id:'base:fetch-quest-personal')

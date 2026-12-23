@@ -269,7 +269,8 @@ return class(
       // options. Generating random quotas with conflicting parameters 
       // will throw an error though, so try not to worry too much
       //
-      // NOTE2: Repeats are inherently allowed.
+      // NOTE2: Repeats are inherently allowed unless specified otherwise.
+      //        see uniqueFill or the onlyOne property in the `possible` list.
       //
       // min => Number : Minimum objects to include in the quota list. 
       //                 Cannot be used if counts is non-empty
@@ -291,12 +292,16 @@ return class(
       //                      if its smaller than the required list.
       
       // possible => Object : An array of weighted items 
-      //                      {item: quota-data-here, rarity: Number}. 
+      //                      {item: quota-data-here, rarity: Number, onlyOne: Boolean}. 
       //                      random.pickArrayItem() will be used to select from this list
       //                      if it is present. Cannot be specified with overrideFill.
       //                      If `possible` is not present, the fillMissing parameter 
       //                      in generateListFromRandomQuota() (or overrideFill, see overrideFill) 
-      //                      will generate the remaining items.
+      //                      will generate the remaining items. 
+      //
+      //                      rarity  : The relative rarity of the item. See random.pickArrayItemWeighted
+      //                      onlyOne : Optional boolean. When true, emulates the uniqueFill parameter,
+      //                                but only for that parameter.
       
       // overrideFill => Function : A function (returns an item, takes nothing) 
       //                            When `possible` is empty, this function returns 
@@ -361,6 +366,7 @@ return class(
         fillMissing,
         uniqueFill
       ) {
+        
         @size = if (quota.min != empty) 
           this.integer(from:quota.min, to:quota.max)
         else if (quota.quotas != empty)
@@ -384,7 +390,7 @@ return class(
           for(list->size, size) ::(i) {
             @:pick = this.pickArrayItemWeighted(:possible);
             list->push(:pick.value);
-            if (quota.uniqueFill) {
+            if (quota.uniqueFill || pick.onlyOne == true) {
               possible->remove(key:possible->findIndex(:pick));
             }
           }

@@ -1689,7 +1689,8 @@
         _.state.name = value;
       }
     },
-      
+    
+    // species database object, not the id.. convenient!
     species : {
       get :: {
         return _.state.species;

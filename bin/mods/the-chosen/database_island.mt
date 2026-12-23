@@ -114,7 +114,7 @@ return ::{
       maxSize : 40, //130,
       landmarks : random.Quota.create(
         required : [
-          'thechosen:shrine-of-thunder',
+          'thechosen:shrine-of-light',
           'base:wyvern-gate',
         ]
       ),      

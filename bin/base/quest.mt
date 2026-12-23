@@ -11,7 +11,7 @@
 @:Location = import(module:'base/map/location.mt');
 @:world = import(module:'base/world.mt');
 @:Landmark = import(:'base/map/landmark.mt');
-
+@:Map = import(:'core/map.mt');
 
 // Determines the difficulty of the mission
 @:RANK = {
@@ -36,6 +36,9 @@
   'SS',
   'X'
 ]
+
+// temporary for quest display. Overwritten every time
+@framebuffer
 
 @:TRAIT = {
   // if present, the quest has its reward replaced with ???
@@ -74,25 +77,45 @@ Quest.database.newEntry(
       onAccept ::(island, quest, issuer) {
         @:Field = import(:'base/map/field.mt');
         @:pos = island.getAPosition();
+        @:FieldEvent = import(module:'base/event/field.mt');
 
-        @:field = random.pickArrayItem(:island.landmarksField).field;
-        field.loadContent();
+        @:landmark = random.pickArrayItem(:island.landmarks);
+        landmark.field.loadContent();
+        @:field = landmark.field
         
         @:loc = field.getRandomEmptyPosition();
         
         @:item = Location.new(
           field: field,
-          x : loc.x,
-          y : loc.y,
           base: Location.database.find(:'base:lost-item-hostile')
         );
-        field.addLocation(location:item);
+        
+        // skip battle for peaceful locations
+        // would be kind of alarming if a fight broke out in-town
+        // since peaceful areas are meant to be restful
+        
+        if (field.base.eventPreference != FieldEvent.KIND.HOSTILE)
+          item.data.alreadyWon = true
+        
+        field.addLocation(
+          location:item,
+          x : loc.x,
+          y : loc.y
+        );
         
         item.inventory.add(:quest.data.item);
         quest.data.itemID = quest.data.item.worldID; // only one copy of an item can exist when saving.
         quest.data.fieldID = field.worldID;
         quest.data.itemName = quest.data.item.name;
         quest.data.item = empty;
+        
+        quest.markPosition(
+          x: landmark.x * Map.CHUNK_SIZE,
+          y: landmark.y * Map.CHUNK_SIZE,
+          originX : island.midmap.map.pointerX,
+          originY : island.midmap.map.pointerY,
+          field: field
+        );
         
         windowEvent.queueMessage(
           speaker: issuer.name,
@@ -153,7 +176,11 @@ Quest.database.newEntry(
     ],
     events : {
       onCreate ::(issuer, quest) {
-        @:outlaw = world.island.newInhabitant();
+        
+        // add a proximity "sensor"
+        //@:mapent = world.island.midmap.mapEntityController.add(
+          
+        //);
         @:badQualifiers = [
           'Wicked',
           'Unscrupulous',
@@ -195,7 +222,24 @@ Quest.database.newEntry(
           'Gruesome',
           'Wretched' // <- thanks Nido
         ];
-        outlaw.name = outlaw.name + ' the ' + random.pickArrayItem(:badQualifiers);
+
+        quest.setReward(g:(quest.rewardG * 5 / 50)->floor * 50);
+
+        quest.data.outlawName = import(:'base/namegen.mt').person() + ' the ' + random.pickArrayItem(:badQualifiers)
+        @:Item = import(module:'base/item.mt');
+        @:Entity = import(module:'base/entity.mt');
+        quest.name = 'BOUNTY! (' + RANK2NAME[quest.rank] + ' Rank)';
+        quest.description = quest.description->replace(key:'%1', with :quest.data.outlawName);
+        
+      },
+
+      onAccept ::(island, quest, issuer) {
+        @:Entity = import(module:'base/entity.mt');
+        @:Field = import(:'base/map/field.mt');
+
+        @:outlaw = world.island.newInhabitant();
+        outlaw.name = quest.data.outlawName
+
         @:henchman1 = world.island.newInhabitant();
         henchman1.name = 'Lackey 1';
 
@@ -210,10 +254,6 @@ Quest.database.newEntry(
           henchman1.autoLevel();
           henchman2.autoLevel();
         }
-        
-        @:Item = import(module:'base/item.mt');
-        
-        @:Entity = import(module:'base/entity.mt');
         
         foreach([outlaw, henchman1, henchman2]) ::(k, entity) {
           if (entity.getEquipped(:Entity.EQUIP_SLOTS.HAND_LR).base.id == 'base:none') ::<= {
@@ -231,21 +271,23 @@ Quest.database.newEntry(
           }
         }
 
-        quest.setReward(g:(quest.rewardG * 5 / 50)->floor * 50);
-        
+  
+        @:pos = quest.getIslandOverworldLocation();        
+        quest.markPosition(
+          x: pos.x * Map.CHUNK_SIZE + (Map.CHUNK_SIZE/2)->floor,
+          y: pos.y * Map.CHUNK_SIZE + (Map.CHUNK_SIZE/2)->floor,
+          originX : island.midmap.map.pointerX,
+          originY : island.midmap.map.pointerY
+        );
 
-      
-        quest.name = 'BOUNTY! (' + RANK2NAME[quest.rank] + ' Rank)';
-        quest.description = quest.description->replace(key:'%1', with :outlaw.name);
         
         quest.data.henchman1 = henchman1;
         quest.data.henchman2 = henchman2;
         quest.data.outlaw = outlaw;
-        
-      },
 
-      onAccept ::(island, quest, issuer) {
-        @:Field = import(:'base/map/field.mt');
+
+        
+        /*
         @:pos = island.getAPosition();
         @:landmark = Landmark.new(
           island : island,
@@ -268,6 +310,7 @@ Quest.database.newEntry(
         field.addLocation(location:item);
         
         quest.data.fieldID = field.worldID;
+        */
       },
       
       onStep ::(quest, field, island) {
@@ -645,9 +688,8 @@ Quest.database.newEntry(
     // The visual name of the quest
     name : '',
     
-    // the ephemeral world ID of the field created for this event.
-    fieldID : -1,
-    
+    // WorldID of the island for this quest. Quests can only be on the same island
+    islandID : -1,
     
     // full description of the quest
     description : '',
@@ -655,11 +697,22 @@ Quest.database.newEntry(
     // The name of the issuer
     issuerName : '',
     
-    // the source field name
+    // the source field name (the quest originator)
     questSourceFieldName : '???',
     
     // the source island name
     questSourceIslandName : '???',
+    
+    // advertised position within the island midmap
+    questIslandX : 0,
+    questIslandY : 0,
+
+    // advertised position of the origin within the island midmap
+    questOriginX : 0,
+    questOriginY : 0,
+    
+    // The world ID of the field that is the target of the quest (the location of the quest)
+    fieldID : -1,
     
     // Where the quest leads.
     locationName : '',
@@ -735,14 +788,13 @@ Quest.database.newEntry(
       initialize ::(parent) {
       },
       
-      defaultLoad ::(base, issuer, field, rank) {
+      defaultLoad ::(base, issuer, rank) {
         state.data = {};
         state.base = base;
         state.rank = rank;
         state.name = '????';
         state.rewardItems = [];
-        state.questSourceFieldName = field.name;
-        state.questSourceIslandName = field.island.name;
+        state.islandID = world.island.worldID
         state.issuerID = issuer.worldID;
         state.issuerName = issuer.name + ', the ' + issuer.species.name + (if(issuer.profession.id == 'base:none') '' else ' ' + issuer.profession.name)
         state.description = random.pickArrayItem(:base.descriptions);
@@ -763,6 +815,19 @@ Quest.database.newEntry(
       
       rewardItems : {
         get ::<- state.rewardItems
+      },
+      
+      // optional function called by quests to give some revealing information on it.
+      // Normal quests utilize this, but special quests may not
+      markPosition ::(
+        x, y, originX, originY, field
+      ) {
+        state.questSourceFieldName = world.field.name
+        state.questSourceIslandName = world.island.name
+        state.questIslandX = x
+        state.questIslandY = y
+        state.questOriginX = originX
+        state.questOriginY = originY
       },
       
       // creates the quest, returning the field 
@@ -811,6 +876,21 @@ Quest.database.newEntry(
       
       nextHour ::<- state.base.emit(event:'onNextHour', quest:this),
       
+      // Gets a good location for the quest
+      getIslandOverworldLocation ::{
+        // first get a danger level from the rank
+        @:dangerRatio = if (state.rank == -1)
+          random.float()
+        else 
+          state.rank / RANK.X
+          
+        return world.island.getPlacementLocation(
+          dangerTarget   : dangerRatio,
+          dangerVariance : 0.28,
+          dangerLevelMinimum : 3
+        ); 
+      },
+      
       turnIn ::(issuer) {
         state.base.emit(event:'onTurnIn', quest:this, issuer);
         
@@ -845,10 +925,69 @@ Quest.database.newEntry(
       },
       
       whereAmI :: {
-        windowEvent.queueMessage(
-          text :
-            'This quest was from ' + state.issuerName + '. It was acquired on the island ' + state.questSourceIslandName + ' within ' + state.questSourceFieldName + '.'
+        when(state.questSourceFieldName == '???' ||
+             state.questSourceIslandName == '???')
+          windowEvent.queueMessage(
+            text:'We don\'t know much about this mysterious quest, only that it was asked of us.'
+          );
+      
+        if (framebuffer == empty)
+          framebuffer = canvas.newFramebuffer();
+          
+        canvas.renderToFramebuffer(
+          id : framebuffer,
+          render :: {
+            @:overmap = world.island.map;
+            @:x = overmap.pointerX;
+            @:y = overmap.pointerY;
+            
+            @:pc = overmap.pointerSymbol;
+            overmap.pointerSymbol = '';
+            
+            if (this.isComplete) {
+              overmap.setPointer(
+                x: state.questOriginX / Map.CHUNK_SIZE,
+                y: state.questOriginY / Map.CHUNK_SIZE
+              );
+            
+            } else {
+              overmap.setPointer(
+                x: state.questIslandX / Map.CHUNK_SIZE,
+                y: state.questIslandY / Map.CHUNK_SIZE
+              );
+            }
+            overmap.render();
+            @:center = overmap.mapCoordinatesToScreen(
+              x: overmap.pointerX,
+              y: overmap.pointerY
+            );
+            canvas.movePen(x:center.x-1, y:center.y  ); canvas.drawChar(:'>');
+            canvas.movePen(x:center.x+1, y:center.y  ); canvas.drawChar(:'<');
+            canvas.movePen(x:center.x  , y:center.y+1); canvas.drawChar(:'^');
+            canvas.movePen(x:center.x  , y:center.y-1); canvas.drawChar(:'v');
+            overmap.pointerSymbol = pc;
+            overmap.setPointer(x:x, y:y);
+          }
         );
+      
+        windowEvent.queueMessage(
+          text: 'This quest was from ' + state.issuerName + '. It was acquired on the island ' + state.questSourceIslandName + '.' +
+                state.issuerName + ' can be found within ' + state.questSourceFieldName + '.\n\n' +
+                (if (this.isComplete) 
+                  'Return to the issuer. They are marked on the map.'
+                else
+                  'The location of the quest area is marked on the map.'),
+  
+          leftWeight: 0.5,
+          topWeight: 1,
+          
+          renderable : {
+            render ::<- canvas.renderFramebuffer(
+              id: framebuffer
+            )
+          }
+        );
+
       },
       
       
