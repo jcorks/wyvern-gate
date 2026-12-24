@@ -883,7 +883,7 @@ Quest.database.newEntry(
           random.float()
         else 
           state.rank / RANK.X
-          
+        breakpoint();
         return world.island.getPlacementLocation(
           dangerTarget   : dangerRatio,
           dangerVariance : 0.28,

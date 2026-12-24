@@ -35,6 +35,7 @@
 @:Scene = import(module:'base/scene.mt');
 @:chooseMultiple = import(:'base/widgets/choosemultiple.mt');
 @:lootget = import(:'base/widgets/lootget.mt');
+@:Species = import(module:'base/entity/species.mt');
 
 
 
@@ -2083,7 +2084,9 @@ Interaction.newEntry(
           text: 
             if (smith.profession.id == 'base:blacksmith')
               '"No problem!"'
-            else 
+            else if (smith.species.hasTraits(:Species.TRAIT.NO_COMMON_SPEAK))
+              '"..."'
+            else
               '"I\'m no blacksmith, but I\'ll try my best!"'
         );
 
@@ -2108,7 +2111,7 @@ Interaction.newEntry(
           );         
         } else ::<= {
           windowEvent.queueMessage(
-            text: 'Due to their inexperience, ' + smith.name + ' burned their hand while mishandling the forge tools and was unable to produce anything.'
+            text: 'Due to their inexperience, ' + smith.name + ' burned their paw while mishandling the forge tools and was unable to produce anything.'
           );
 
           @:Damage = import(module:'base/entity/damage.mt');
@@ -2145,7 +2148,11 @@ Interaction.newEntry(
                 @:canMake = smith.getCanMake();
                 @:canMakeNames = [...canMake]->map(to:::(value) <- Item.database.find(id:value).name);
                 windowEvent.queueChoices(
-                  prompt:smith.name + ' - "Here\'s what I can make:"',
+                  prompt:smith.name + ' - ' +
+                    if (smith.species.hasTraits(:Species.TRAIT.NO_COMMON_SPEAK))
+                      '"...!"'
+                    else
+                     '"Here\'s what I can make:"',
                   choices: canMakeNames,
                   canCancel: true,
                   onChoice::(choice) {
@@ -2441,6 +2448,8 @@ Interaction.newEntry(
         onEnter:: {
           @:instance = import(module:'base/instance.mt');
           when(location.targetField.visit() == false) empty;
+          location.targetField.loadContent();
+          location.targetFieldEntry = location.targetField.getRandomEmptyPosition();      
           location.targetField.map.setPointer(
             x:location.targetFieldEntry.x,
             y:location.targetFieldEntry.y
@@ -3510,11 +3519,11 @@ Interaction.newEntry(
         windowEvent.queueMessage(text:'They feel an energy, an aura from it...');        
         windowEvent.queueMessage(text:'It\'s as if the statue calls for them. Calling for judgement...');        
         windowEvent.queueAskBoolean(
-          prompt: 'Place hand on statue?',
+          prompt: 'Place paw on statue?',
           onChoice::(which) {
             when(which == false) empty;
 
-            windowEvent.queueMessage(text:whom.name + ' places their hand on the statue.');        
+            windowEvent.queueMessage(text:whom.name + ' places their paw on the statue.');        
             
             // already exhausted
             when(location.data.hasPrayer == false) ::<= {

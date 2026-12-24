@@ -274,7 +274,6 @@
   interactionsLocation : [],
   interactionsField : [],
   interactionsWalk : [
-    WyvernGate.Interaction.Common.walk.check,
     WyvernGate.Interaction.Common.walk.party,
     WyvernGate.Interaction.Common.walk.quests,
     WyvernGate.Interaction.Common.walk.inventory,

@@ -1195,7 +1195,7 @@ Map =  LoadableClass.create(
         [ 0, 2],
         [ 0, -2],
       ];
-      return ::(area, item) <- ::? {        
+      return ::(area) <- ::? {        
         @iter = 0;
         forever ::{
           @:offset = tryMap[iter];
@@ -1942,6 +1942,10 @@ Map =  LoadableClass.create(
           random.pickArrayItem(list:areas);
           
         return random.pickArrayItem(list:areasEmpty);
+      },
+      
+      claimRandomEmptyLocation :: {
+        return putArea(:this.getRandomEmptyArea());
       },
       
       getRandomArea :: {

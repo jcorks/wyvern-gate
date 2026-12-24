@@ -2503,10 +2503,10 @@ Field.database.newEntry(
              
 
         if (x == empty || y == empty) {
-          @:area = state.map.getRandomEmptyArea()
+          @:loc = state.map.claimRandomEmptyLocation()
 
-          x = area.x + (area.width/2)->floor
-          y = area.y + (area.height/2)->floor
+          x = loc.x
+          y = loc.y
 
         }
 
