@@ -2235,6 +2235,15 @@
           else
             windowEvent.queueMessage(text: '' + this.name + ' has been knocked out.');                
 
+          if (this.battle != empty && this.battle.isMember(:this))
+            windowEvent.queueInputEvents(:[
+              {
+                input: windowEvent.CURSOR_ACTIONS.UP,
+                waitFrames: 70
+              }
+            ])
+
+
           if (!world.party.isMember(entity:this))
             world.accoladeIncrement(name:'knockouts');                    
 

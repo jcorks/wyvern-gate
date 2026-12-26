@@ -245,12 +245,14 @@ Quest.database.newEntry(
 
         @:henchman2 = world.island.newInhabitant();
         henchman2.name = 'Lackey 2';
+        
+        quest.data.id = outlaw.worldID;
 
-        for(0, quest.rank*2) ::(i) {
+        for(0, quest.rank*1.20*2) ::(i) {
           outlaw.autoLevel();
         }
 
-        for(0, quest.rank) ::(i) {
+        for(0, quest.rank*1.20) ::(i) {
           henchman1.autoLevel();
           henchman2.autoLevel();
         }
@@ -280,119 +282,35 @@ Quest.database.newEntry(
           originY : island.midmap.map.pointerY
         );
 
-        
-        quest.data.henchman1 = henchman1;
-        quest.data.henchman2 = henchman2;
-        quest.data.outlaw = outlaw;
-
-
-        
-        /*
-        @:pos = island.getAPosition();
-        @:landmark = Landmark.new(
-          island : island,
-          base: Landmark.database.find(:'base:forest-generic')
+        @:event = island.midmap.addEvent(
+          id: 'base:quest-bounty',
+          x : quest.x,
+          y : quest.y
         );
-        island.addLandmark(
-          landmark,
-          x : pos.x,
-          y : pos.y
-        );  
-        @:field = landmark.field;
-        @:loc = field.getRandomEmptyPosition();
         
-        @:item = Location.new(
-          field: field,
-          x : loc.x,
-          y : loc.y,
-          base: Location.database.find(:'base:small-chest')
-        );
-        field.addLocation(location:item);
-        
-        quest.data.fieldID = field.worldID;
-        */
+        event.data = {
+          henchman1 : henchman1,
+          henchman2 : henchman2,
+          outlaw : outlaw,
+          questID : outlaw.worldID,
+          rank : quest.rank
+        }
       },
       
       onStep ::(quest, field, island) {
-        when (field.worldID != quest.data.fieldID ||
-            quest.data.outlaw.isIncapacitated()) empty
-
-        @:phrases = [
-          '"Well well well... Look who stumbled into our territory. Heh, gettem!"',
-          '"Look everyone, we got ourselves an intruder! Let\'s show em some hospitality..."',
-          '"Hey buddy, you look a little lost... Let\'s help em\' out gang!"'
-        ];
         
-        windowEvent.queueMessage(
-          speaker: quest.data.outlaw.name,
-          text: random.pickArrayItem(:phrases)
-        );
-        
-        // funny interference sometimes
-        @bountyHunter = if(random.try(percentSuccess:10)) ::<= {
-          windowEvent.queueMessage(
-            speaker: quest.data.outlaw.name,
-            text: '"..Wait... huh? Who are YOU supposed to be?"'
-          );
-        
-          @:ent = world.island.newInhabitant();
-          for(0, quest.rank*2) ::(i) {
-            ent.autoLevel();
-          }
-
-          @:Item = import(module:'base/item.mt');
-          @:Entity = import(module:'base/entity.mt');
-          
-          ent.name = 'the ' + ent.species.name + ' Bounty Hunter';
-          if (ent.getEquipped(:Entity.EQUIP_SLOTS.HAND_LR).base.id == 'base:none') ::<= {
-            // add a weapon
-            @:wep = Item.database.getRandomFiltered(
-              filter:::(value) <-
-                value.hasNoTrait(:Item.TRAIT.UNIQUE) &&
-                value.traits & Item.TRAIT.WEAPON
-            );
-              
-            ent.equip(
-              slot:Entity.EQUIP_SLOTS.HAND_LR, 
-              item:Item.new(
-                base:wep
-              ), 
-              inventory:ent.inventory, 
-              silent:true
-            );
-          }
-
-          windowEvent.queueMessage(
-            speaker: ent.name,
-            text: '"Hey, hands off the merchandise! This bounty is mine, don\'t interfere!"'
-          );
-          return ent;
-        } else empty;
-        
-        world.battle.start(
-          party: world.party,              
-          allies: world.party.members,
-          enemies: [
-            quest.data.outlaw,
-            quest.data.henchman1,
-            quest.data.henchman2            
-          ],
-          field: {},
-          onEnd::(result) {
-            @:instance = import(module:'base/instance.mt');
-            if (!world.battle.partyWon()) 
-              instance.gameOver(reason:'The party was wiped out.');
-          }
-        );
-        
-        if (bountyHunter) ::<= {
-          world.battle.join(group:[bountyHunter]);
-        }
-
       },
       
       onFinish ::(quest, issuer) {
-        world.island.removeField(:world.island.fields->filter(::(value) <- value.worldID == quest.data.fieldID)[0]);
+        @:e = world.island.midmap.events->filter(::(value) <- 
+            value.base.id == 'base:quest-bounty' &&
+            value.data.questID == quest.data.id
+        )[0];
+        
+        world.island.midmap.removeEvent(:e);
+        
+        
+        //world.island.removeField(:world.island.fields->filter(::(value) <- value.worldID == quest.data.fieldID)[0]);
       }
     },
 
@@ -400,7 +318,15 @@ Quest.database.newEntry(
     // Whether the quest is complete and able to be taken back 
     // for the reward.
     isComplete ::(quest, party) {
-      return quest.data.outlaw.isIncapacitated();
+      @:e = world.island.midmap.events->filter(::(value) <- 
+          value.base.id == 'base:quest-bounty' &&
+          value.data.questID == quest.data.id
+      )[0];
+      
+      // likely not on the right island
+      when(e == empty) empty;
+
+      return e.data.outlaw.isIncapacitated();
     },
     
     dependsOn : []
@@ -829,6 +755,11 @@ Quest.database.newEntry(
         state.questOriginX = originX
         state.questOriginY = originY
       },
+      
+      // The position (midmap position) of the quest.
+      // Modified with markPosition()
+      x : {get ::<- state.questIslandX},
+      y : {get ::<- state.questIslandY},
       
       // creates the quest, returning the field 
       // for where the quest belongs

@@ -1262,7 +1262,7 @@ Location.database.newEntry(data:{
         10
       ][world.time];
       
-      @fill = random.range(from:fillIdeal-10, to:fillIdeal+10);
+      @fill = random.integer(from:fillIdeal-10, to:fillIdeal+10);
       if (fill < 5)  fill = 5;
       if (fill > 90) fill = 90;
       

@@ -429,8 +429,14 @@ Landmark.database.newEntry(
 
       },
       // in island map units, not midmap
-      x : {get ::<- state.xIsland},      
-      y : {get ::<- state.yIsland},      
+      x : {
+        get ::<- state.xIsland, 
+        set::(value) <- state.xIsland = value
+      },      
+      y : {
+        get ::<- state.yIsland, 
+        set::(value) <- state.yIsland = value
+      },      
       bounds : {get ::<- {...state.bounds}},   
       data : {get ::<- state.data},
       field : {

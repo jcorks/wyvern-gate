@@ -3664,6 +3664,7 @@ none.name = 'None';
       }
       
       @:toColorHint ::(item) {
+        when(item == empty) empty;
         @:col = valueToColor(:item);
         when(col == canvas.COLOR.WHITE) empty;
 
@@ -3675,12 +3676,16 @@ none.name = 'None';
       
       // its a single item
       when(itemOrList->size == 0) ::<= {
+        when(itemOrList->type != Item.type) out;
         toColorHint(:itemOrList);
         return out
       }
       
       // sort so that higher stars get added before lower stars
-      @:sorted = [...itemOrList]->sort(::(a, b) <- getStars(:a) < getStars(:b))
+      @:sorted = [...itemOrList]->sort(::(a, b) {
+        //when (a.name->length != b.name->length) a.name->length < b.name->length;
+        return getStars(:a) < getStars(:b)
+      })
       foreach(sorted) ::(k, v) {
         toColorHint(:v);       
       }      
@@ -3885,7 +3890,7 @@ none.name = 'None';
           });
           
           
-          if (world.island.tier == 0 && random.try(percentSuccess:70) && forceEnchant != true)
+          if (world.island.tier == 0 && random.try(percentSuccess:70))
             enchantCount = 0;
             
           

@@ -119,9 +119,6 @@ Island.database.newEntry(
         'base:wyvern-gate',
         'base:cave',
         'base:cave',
-        'base:cave',
-        'base:cave',
-        'base:cave',
         'base:mine',
         'base:mine',
       ]
@@ -462,6 +459,7 @@ Island.database.newEntry(
           @:id = posToID(x, y);
           when(state.posToDanger[id] != empty) empty;
           when(map.isWalled(x, y)) empty;
+          when(this.getBiomeCellType(x, y).hasTraits(:BiomeCell.TRAIT.IS_BLOCKING)) empty;
           shortList->push(:[x, y]);
           state.posToDanger[id] = level;
           if (level > state.maxDanger) state.maxDanger = level;
@@ -783,6 +781,7 @@ Island.database.newEntry(
       // Gets a position for events and such with the given danger level 
       //
       getPlacementLocation::(dangerTarget, dangerVariance, dangerLevelMinimum) {
+        breakpoint();
         @:d = random.range(from:dangerTarget - dangerVariance/2, to:dangerTarget + dangerVariance/2);
         @level = (d * state.maxDanger)->round;
         if (dangerLevelMinimum != empty && level < dangerLevelMinimum)
@@ -835,6 +834,16 @@ Island.database.newEntry(
           }
           
           bridgeAllLandmarks();
+          
+          foreach(this.landmarks) ::(k, v) {
+            // center of the location.
+            @:p = this.map.getItem(:v);
+            v.place(island:this, 
+              x:((p.x * Map.CHUNK_SIZE) + Map.CHUNK_SIZE/2)->floor, 
+              y:((p.y * Map.CHUNK_SIZE) + Map.CHUNK_SIZE/2)->floor
+            );          
+          }
+          
           onDone(:state.map);        
         }
         
@@ -1055,17 +1064,13 @@ Island.database.newEntry(
         @:ns = state.map.addScenerySymbol(:'`');
         for(loc.y-1, loc.y+2) ::(y) {
           for(loc.x-1, loc.x+2) ::(x) {
-            when (x == loc.x && y == loc.y) empty;
+            //when (x == loc.x && y == loc.y) empty;
             state.map.setSceneryIndex(x, y, symbol:ns);
           }        
         }
-
-
-        // center of the location.
-        landmark.place(island:this, 
-          x:((loc.x * Map.CHUNK_SIZE) + Map.CHUNK_SIZE/2)->floor, 
-          y:((loc.y * Map.CHUNK_SIZE) + Map.CHUNK_SIZE/2)->floor
-        );
+        landmark.x = loc.x;
+        landmark.y = loc.y;
+        
       },
       
       removeField ::(field) {

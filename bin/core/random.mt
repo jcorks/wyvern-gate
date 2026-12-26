@@ -449,7 +449,7 @@ return class(
       },
       
       range::(from, to) {
-        return from + (mt.next() * ((to+1)-from));
+        return from + (mt.next() * ((to)-from));
       },
     
       pickArrayItem::(list) {

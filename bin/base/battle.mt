@@ -603,7 +603,9 @@
       
         allies => Object,
         enemies => Object,
+        others,
         field => Object,
+        
         
         onTurn,
         onAct,
@@ -662,6 +664,18 @@
           ent2group[enemy] = groups[1];
         }
         
+        if (others != empty) {
+          foreach(others) ::(k, from) {
+            @:groupN = [
+              ...from
+            ]
+            groups->push(:groupN);
+            foreach(from) ::(i, ally) {
+              ent2group[ally] = groupN;
+            }
+          }
+        }
+        
         if (npcBattle == empty)
           group2party[groups[0]] = true;
 
@@ -717,6 +731,12 @@
               text: enemy.name + ' blocks your path!'
             );          
           }
+          
+          if (groups[2] != empty)
+            windowEvent.queueMessage(
+              text: "Whoa! You're also confronted by others!"
+            );  
+
         }
         onAllyTurn_ = onAllyTurn;
         onEnemyTurn_ = onEnemyTurn;
@@ -790,6 +810,13 @@
             windowEvent.queueMessage(
               text: message
             );
+            windowEvent.queueInputEvents(:[
+              {
+                input: windowEvent.CURSOR_ACTIONS.UP,
+                waitFrames: 70
+              }
+            ])
+            
             if (windowEvent.canJumpToTag(name:'Battle'))                      
               windowEvent.jumpToTag(name:'Battle', goBeforeTag:true, doResolveNext:true);          
 

@@ -118,9 +118,9 @@ for(0, 70) ::(i) {
     
     // since both the party members are from this island, 
     // they will already know all its locations
-    foreach(island.landmarks)::(index, landmark) {
-      island.discoverLandmark(:landmark); 
-    }
+    //foreach(island.landmarks)::(index, landmark) {
+    //  island.discoverLandmark(:landmark); 
+    //}
     
     
     

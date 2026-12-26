@@ -67,12 +67,19 @@
 
 
 @:guildQuests::(location) {
+  @:world = import(module:'base/world.mt');
   when (location.data.quests->size == 0)
     windowEvent.queueMessage(
       speaker : location.data.guildmaster.name,
       text : '"Looks like there aren\'t any postings today. Come back tomorrow, I\'m sure there will be some then."'
     );
-  @:world = import(module:'base/world.mt');
+  
+  when(location.data.quests->filter(::(value) <- value.rank <= world.party.guildRank)->size == 0)
+    windowEvent.queueMessage(
+      speaker : location.data.guildmaster.name,
+      text : '"Looks like there aren\'t any postings left that you can take. Come back tomorrow, I\'m sure there will be some then."'
+    );
+  
   @quests = location.data.quests;
   @which;
   windowEvent.queueChoices(
@@ -207,6 +214,8 @@
                 ][quest.rank],
                 onDone ::{
                   location.data.guildNeedsRestock = true;
+                  if (random.try(percentSuccess:25))
+                    rerollQuests(location);
                   world.party.quests->remove(key:world.party.quests->findIndex(:quest));
                 }
               );
@@ -300,6 +309,13 @@
 
 
 @:mainMenu::(location, party) {
+  @:world = import(module:'base/world.mt');
+  if (location.data.lastDay == empty || location.data.lastDay != world.day) {
+    rerollQuests(location);
+    location.data.lastDay = world.day
+  }
+
+
   windowEvent.queueChoices(
     prompt: 'Guild menu',
     canCancel : true,
@@ -424,6 +440,7 @@
 
 
 return ::(location, party) {
+  
   welcome(location);
   
   // not in a guild yet

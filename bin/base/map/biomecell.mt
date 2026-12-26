@@ -21,7 +21,11 @@
 @:Field = import(module:'base/map/field.mt');
 @:Map = import(module:'core/map.mt');
 
-
+@:TRAIT = {
+  // When present, the biome is "unwalkable" and obstructs 
+  // walking. This is also used to avoid placement of certain biomes
+  IS_BLOCKING : 1
+}
 
 
 @:reset :: {
@@ -30,6 +34,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:none',
     overworldSymbol: ' ',
+    traits : 0,
     events : {}
   }
 )
@@ -40,6 +45,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:cliff',
     overworldSymbol: '_',
+    traits : 0,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -91,6 +97,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:plains',
     overworldSymbol: ' ',
+    traits : 0,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -146,6 +153,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:road-horizontal',
     overworldSymbol: '─',
+    traits : 0,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -176,12 +184,14 @@ BiomeCell.newEntry(
   data : {
     id: 'base:clearing',
     overworldSymbol: '`',
+    traits : 0,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
         @:midmapY = y * Map.CHUNK_SIZE;
         @:map = island.midmap.map;
         @:none = map.addScenerySymbol(:' ');
+        breakpoint()
 
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {
@@ -201,6 +211,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:road-vertical',
     overworldSymbol: '│',
+    traits : 0,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -230,6 +241,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:forest',
     overworldSymbol: '╿',
+    traits : TRAIT.IS_BLOCKING,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -248,13 +260,14 @@ BiomeCell.newEntry(
 
             if (Number.random() < 0.6) ::<={
               initialScenery[iter] = tree
-              initialSettings[iter] = true            
             }
 
             if (Number.random() < 0.3) ::<= {
               initialScenery[iter] = flower
-              initialSettings[iter] = false            
             }
+            
+            if (Number.random() > 0.5)
+              initialSettings[iter] = true            
 
           }      
         }
@@ -271,7 +284,6 @@ BiomeCell.newEntry(
 
             when(Number.random() < 0.1) ::<= {
               initialScenery[x + y*Map.CHUNK_SIZE] = tree;
-              initialSettings[x + y*Map.CHUNK_SIZE] = true;
             }
           }      
         }
@@ -284,6 +296,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:wildflower',
     overworldSymbol: '.',
+    traits : 0,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -337,6 +350,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:mountains',
     overworldSymbol: '^',
+    traits : TRAIT.IS_BLOCKING,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -349,7 +363,7 @@ BiomeCell.newEntry(
           for(0, Map.CHUNK_SIZE) ::(x) {
             @:iter = x + y*Map.CHUNK_SIZE
             initialScenery[iter] = grass
-            initialSettings[iter] = true;
+            initialSettings[iter] = Number.random() > 0.5;
           }      
         }
 
@@ -367,7 +381,6 @@ BiomeCell.newEntry(
 
             when(Number.random() < 0.3) ::<= {
               initialScenery[x + y*Map.CHUNK_SIZE] = grass
-              initialSettings[x + y*Map.CHUNK_SIZE] = true;
             }
           }      
         }
@@ -381,6 +394,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:thick-forest',
     overworldSymbol: 'Y',
+    traits : TRAIT.IS_BLOCKING,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -400,14 +414,14 @@ BiomeCell.newEntry(
 
             if (Number.random() < 0.6) ::<={
               initialScenery[iter] = tree
-              initialSettings[iter] = true;
             }
 
 
             if(Number.random() < 0.3) ::<={
               initialScenery[iter] = flower
-              initialSettings[iter] = false;
             }
+            
+            initialSettings[iter] = Number.random() > 0.5;
 
           }      
         }
@@ -427,7 +441,6 @@ BiomeCell.newEntry(
 
             when(Number.random() < 0.1) ::<= {
               initialScenery[x + y*Map.CHUNK_SIZE] = tree
-              initialSettings[x + y*Map.CHUNK_SIZE] = true;
             }
           }      
         }
@@ -442,6 +455,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:sky-1',
     overworldSymbol: '▓',
+    traits : TRAIT.IS_BLOCKING,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -464,6 +478,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:sky-2',
     overworldSymbol: '▒',
+    traits : TRAIT.IS_BLOCKING,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -486,6 +501,7 @@ BiomeCell.newEntry(
   data : {
     id: 'base:sky-3',
     overworldSymbol: '░',
+    traits : TRAIT.IS_BLOCKING,
     events : {
       onCreate ::(cell, x, y, island, initialScenery, initialSettings) {
         @:midmapX = x * Map.CHUNK_SIZE;
@@ -521,7 +537,8 @@ BiomeCell.newEntry(
   name : 'Wyvern.BiomeCell',
   
   statics : {
-    DIRECTION : DIRECTION,
+    DIRECTION : {get ::<- DIRECTION},
+    TRAIT : {get ::<- TRAIT},
 
     activate ::(island, x, y) {
       @:xmidmap = x * Map.CHUNK_SIZE;
@@ -608,6 +625,7 @@ BiomeCell.newEntry(
     // Symbol used when represented in the overworld
     overworldSymbol: String,
 
+    traits : Number,
     events : Object
       // Function called when creating the biome
       // Arguments:

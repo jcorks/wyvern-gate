@@ -924,12 +924,25 @@ Field.database.newEntry(
       min: 3,
       max : 7,
       required : [
-        {id:'base:home'},
-        {id:'base:tavern'}
+        {
+          name : 'Home',
+          symbol: ' ',
+          id:'base:home-inside'
+        },
+        {
+          name : 'Tavern',
+          symbol: '&',
+          id: 'base:tavern-inside'
+        },
       ],
       
       possible : [
-        {value:{id:'base:home'}, rarity:1},
+        {value:{
+            name : 'Home',
+            symbol: ' ',
+            id:'base:home-inside'
+          }, rarity:1
+        },
       ]
     ),
     
@@ -938,6 +951,7 @@ Field.database.newEntry(
     mapHint : {
       roomSize: 25,
       roomAreaSize: 7,
+      wallCharacter: '\'',
       roomAreaSizeLarge: 14,
       emptyAreaCount: 4
     },    
@@ -961,12 +975,25 @@ Field.database.newEntry(
       min: 3,
       max : 7,
       required : [
-        {id:'base:home'},
-        {id:'base:tavern'}
+        {
+          name : 'Home',
+          symbol: ' ',
+          id:'base:home-inside'
+        },
+        {
+          name : 'Tavern',
+          symbol: '&',
+          id: 'base:tavern-inside'
+        },
       ],
       
       possible : [
-        {value:{id:'base:home'}, rarity:1},
+        {value:{
+            name : 'Home',
+            symbol: ' ',
+            id:'base:home-inside'
+          }, rarity:1
+        },
       ]
     ),
     
@@ -1721,7 +1748,8 @@ Field.database.newEntry(
           fillMissing ::<- 
             FieldEvent.database.getRandomFiltered(::(value) <- 
               value.kind == base.eventPreference &&
-              value.tier <= island_.tier
+              value.tier <= island_.tier &&
+              value.hasNoTrait(:FieldEvent.TRAIT.SPECIAL)
           ).id
         )
       )->map(::(value) <- 
@@ -2272,7 +2300,10 @@ Field.database.newEntry(
         foreach(this.locations) ::(k, v) {
           v.base.emit(event:'onFieldEnter', location:v);
         }
-
+        foreach(state.events) ::(k, event) {
+          event.fieldEntered()
+        }
+        
 
       },
       
@@ -2439,12 +2470,13 @@ Field.database.newEntry(
       },
 
       addEvent ::(id, x, y) {
-        state.events->push(value:
-          FieldEvent.new(
-            parent: this,
-            base: id
-          )
-        );      
+        @:event = FieldEvent.new(
+          parent: this,
+          base: FieldEvent.database.find(:id),
+          x, y
+        )
+        state.events->push(value:event);
+        return event
       },
       
       removeEvent ::(event => FieldEvent.type) {
@@ -2545,6 +2577,10 @@ Field.database.newEntry(
           v.base.emit(event:'onFieldLeave', location:v);
         }
         state.base.emit(event:'onLeave', field:this, island:this.island)
+        foreach(state.events) ::(k, event) {
+          event.fieldLeft()
+        }
+
         setNearby(:[]);
       },
       
