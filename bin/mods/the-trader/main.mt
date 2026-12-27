@@ -816,7 +816,7 @@
               }
             }
             
-            if (state.days > 25 && state.recession == false && random.try(percentSuccess:10)) ::<= {
+            if (state.recession == 0 && state.days > 25 && random.try(percentSuccess:10)) ::<= {
               state.recession = 5;
               state.accolade_experiencedRecession = true;
 
