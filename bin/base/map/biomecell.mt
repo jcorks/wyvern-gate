@@ -191,7 +191,6 @@ BiomeCell.newEntry(
         @:midmapY = y * Map.CHUNK_SIZE;
         @:map = island.midmap.map;
         @:none = map.addScenerySymbol(:' ');
-        breakpoint()
 
         for(0, Map.CHUNK_SIZE) ::(y) {
           for(0, Map.CHUNK_SIZE) ::(x) {

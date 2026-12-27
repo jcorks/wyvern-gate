@@ -192,7 +192,6 @@
           );
       
         @:Field = import(module:'base/map/field.mt');
-        breakpoint();
         ensureFieldExists()
     
         @:currentField = world.field
@@ -200,7 +199,11 @@
         @:field = world.island.findField(:state.fieldID);
         when(field.visit() == false) empty;
         field.travel(
-          startAnimationRenderable : if (startAnimationRenderable != empty) startAnimationRenderable else currentField.map,
+          startAnimationRenderable : 
+            if (startAnimationRenderable != empty) 
+              startAnimationRenderable 
+            else if (currentField)          
+              currentField.map,
           skipAnimation, 
           onLoad ::(field) { 
             this.loadField();

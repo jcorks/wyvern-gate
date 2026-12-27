@@ -2638,6 +2638,10 @@
         );
       }
     },
+    
+    canSpeakCommon : {
+      get ::<- (_.state.species.traits & Species.TRAIT.NO_COMMON_SPEAK) == 0
+    },
 
     // happens once the dying effect is removed
     killFinalize::(from, silent) {

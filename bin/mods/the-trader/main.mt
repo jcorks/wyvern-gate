@@ -21,6 +21,8 @@
 @:Scenario = import(:'base/scenario.mt');
 @:pickItem = import(:'base/widgets/pickitem.mt');
 
+@:world = import(module:'base/world.mt');                  
+
 
 
 @:WORK_ORDER__SPACE = 1;
@@ -59,17 +61,13 @@
       }
     else 
       empty,
-    onGetExtraColumns ::(items) {
+    onGetExtra ::(item, header) {
       @:popular   = args.traderState.popular
       @:unpopular   = args.traderState.unpopular;
 
-      return [
-        items->map(to:::(value) {
-          when(popular->findIndex(value:value.base.id) != -1) 'High'
-          when(unpopular->findIndex(value:value.base.id) != -1) 'Low'
-          return ' '
-        })
-      ]
+      when(popular->findIndex(value:item.base.id) != -1) 'High'
+      when(unpopular->findIndex(value:item.base.id) != -1) 'Low'
+      return ' '
     },
     extraHeader : ['Popularity'],
     extraLeftJustified : [true],
@@ -227,12 +225,12 @@
 
       
       addToParty ::{
-        @world = import(module:'base/world.mt');
+        
         world.party.add(member: state.member);
       },
       
       returnFromParty ::{
-        @world = import(module:'base/world.mt');
+        
         ::? {
           foreach(world.party.members) ::(i, member) {
             if (state.member == member) ::<= {
@@ -280,7 +278,7 @@
       // dispatches the NPC to go foraging in the shrine
       // this is a simulated / simplified experience
       dispatch::{
-        @world = import(module:'base/world.mt');
+        
         @spoils = [];
         @completed = false;
         @:defeat ::{
@@ -356,7 +354,6 @@
               {
                 rarity: 3,
                 action::{
-                  @:world = import(module:'base/world.mt');                  
                   @other;
                   if (random.flipCoin()) ::<= {
                     other = world.island.newInhabitant()
@@ -391,14 +388,24 @@
                         }
                         
                         // give the benefit of the doubt, let our person attack first
-                        state.member.attack(
-                          target: other,
-                          damage: Damage.new(
-                            amount:state.member.stats.ATK * (0.5) * moodBonus,
-                            damageType : Damage.TYPE.PHYS,
-                            damageClass: Damage.CLASS.HP
+                        if (state.member.stats.INT > state.member.stats.INT) 
+                          state.member.attack(
+                            target: other,
+                            damage: Damage.new(
+                              amount:Arts.baseINTmoveDamage(:state.member) * moodBonus,
+                              damageType : Damage.TYPE.PHYS,
+                              damageClass: Damage.CLASS.HP
+                            )
                           )
-                        );                           
+                        else
+                          state.member.attack(
+                            target: other,
+                            damage: Damage.new(
+                              amount:state.member.stats.ATK * (0.5) * moodBonus,
+                              damageType : Damage.TYPE.PHYS,
+                              damageClass: Damage.CLASS.HP
+                            )
+                          );                           
 
                         if (!other.isIncapacitated())
                           other.attack(
@@ -520,7 +527,7 @@
     // world ID for the city where the shop resides 
     cityID : -1,
     
-    // world ID for the shop entrance (so in the city) that is owned by the player.
+    // world ID for the shop entrance portal location (so in the city) that is owned by the player.
     shopID : -1,
     
     // world ID for the internals of the shop that is owned by the player
@@ -631,36 +638,17 @@
   define::(this, state) {
 
     @:travelShop = ::(ready) {
-      @world = import(module:'base/world.mt');
-      canvas.freeze();
-      world.island.visit()
-      world.island.travel(skipAnimation:true, onReady::{
-        @:town = world.island.findField(:state.cityID);
-        world.island.map.setPointer(x:town.x, y:town.y);
-        town.visit();
-        town.travel(
-          skipAnimation: true,
-          onReady ::(field) {
-            @:which = world.island.findLocation(:state.shopID);
-            town.map.setPointer(x: which.x, y: which.y);
-            which.portal.use(
-              skipAnimation : true,
-              onLoad::{
+      
+      //canvas.freeze();
+      @:shopEntrance = world.island.findLocation(:state.shopID);
 
-              },
-              onReady :: {
-                windowEvent.queueCustom(
-                  onEnter ::{
-                    canvas.thaw();
-                    ready();
-                  }
-                );
-    
-              }
-            )
-          }
-        )
-      })    
+      shopEntrance.portal.use(
+        skipAnimation : true,
+        onReady::{
+          //canvas.thaw();
+          ready();
+        }
+      );
     }  
   
   
@@ -677,7 +665,7 @@
         state.shopID = shop.worldID;
         state.shopInsideID = shopInside.worldID
         state.islandID = city.island.worldID;
-        @world = import(module:'base/world.mt');
+        
         state.startingG = world.party.inventory.gold;
         world.party.bank.maxItems = 10;
       },
@@ -689,6 +677,10 @@
       goldTier : {
         set ::(value) <- state.goldTier = value,
         get ::<- state.goldTier
+      },
+
+      inRecession : {
+        get ::(value) <- state.recession > 0
       },
       
       courierReportDay ::(onDone) {
@@ -708,7 +700,7 @@
           onEnter ::{
 
             @:instance = import(module:'base/instance.mt');
-            @world = import(module:'base/world.mt');
+            
             @party = world.party;      
             @:currentField = world.field;
             @:Field = import(module:'base/map/field.mt');
@@ -877,12 +869,13 @@
           }
         )
       },
-      
+      /*
       isPropertyOwned ::(location) {
         when(state.ownedProperties->findIndexCondition(::(value) <- value == location.worldID) != -1) true;
         when(state.propertiesForSale->findIndexCondition(::(value) <- value == location.worldID) != -1) true;
         return false;
       },
+      */
       
       finances ::{
         @:finances_ledger ::{
@@ -1034,7 +1027,7 @@
       
       dayStart ::{
         @:instance = import(module:'base/instance.mt');
-        @world = import(module:'base/world.mt');
+        
         @party = world.party;      
         
         
@@ -1177,7 +1170,12 @@
                     'People will now be willing to pay more for your items being sold.'
                   ]
                 );
-
+                windowEvent.queueInputEvents(:[
+                  {
+                    input: windowEvent.CURSOR_ACTIONS.UP,
+                    waitFrames: 35
+                  }
+                ])
 
 
                 if (state.sellingLevel == LEVEL_HIRE_EMPLOYEES) 
@@ -1199,7 +1197,12 @@
                   windowEvent.queueMessage(
                     text: 'You are now a high enough level to buy and sell property. Properties are any homes and businesses in towns and cities.'
                   );
-
+                windowEvent.queueInputEvents(:[
+                  {
+                    input: windowEvent.CURSOR_ACTIONS.UP,
+                    waitFrames: 35
+                  }
+                ])
 
 
                 level();
@@ -1230,15 +1233,15 @@
       },      
       
       attemptSellProperty::(id, onDone) {
-        @world = import(module:'base/world.mt');
-        @location = world.island.findLocation(id);
+        
+        @location = world.island.findField(id);
         @:buyer = world.island.newInhabitant();
         buyer.anonymize();
         windowEvent.queueMessage(
           text: 'What\'s this? Someone approaches you with haste...'
         );  
         
-        @:name = location.ownedBy.name + '\'s ' + location.base.name;
+        @:name = location.base.name;
         windowEvent.queueMessage(
           speaker: buyer.name,
           text: '"Good day. I would like to purchase the establishment you have on sale. I believe you have it listed as \'' + name + '\'.'
@@ -1307,16 +1310,21 @@
           );
           
           
-          windowEvent.queueMessage(
-            speaker: hiree.entity.name,
-            text: random.pickArrayItem(
-              list : [
-                '"I\'ve worked very hard as your ' + hiree.title + '. I believe I am in my right to ask for a raise. ',
-                '"So, I\'ve been working very hard for you. Would you be open to raising my wages? ',
-                '"I\'ll be forward. '
-              ]
-            ) + "I would like a raise of " + g(g:raiseAmount) + '.\"'
-          );
+          if (hiree.entity.canSpeakCommon)
+            windowEvent.queueMessage(
+              speaker: hiree.entity.name,
+              text: random.pickArrayItem(
+                list : [
+                  '"I\'ve worked very hard as your ' + hiree.title + '. I believe I am in my right to ask for a raise. ',
+                  '"So, I\'ve been working very hard for you. Would you be open to raising my wages? ',
+                  '"I\'ll be forward. '
+                ]
+              ) + "I would like a raise of " + g(g:raiseAmount) + '.\"'
+            )
+          else 
+            windowEvent.queueMessage(
+              text: 'They seem to be motioning toward the store of G nearby...'
+            );
           
           
           @:decide ::{
@@ -1335,14 +1343,20 @@
                   nextRaise();
                 }
                   
-                windowEvent.queueMessage(
-                  speaker: hiree.entity.name,
-                  text: random.pickArrayItem(list: [
-                    '"Thanks a lot. I\'ll continue to work even harder!"',
-                    '"That went better than I expected, to be honest. Thanks."',
-                    '"Alright! I\'ll get back to it."'
-                  ])
-                );     
+                if (hiree.entity.canSpeakCommon)
+                  windowEvent.queueMessage(
+                    speaker: hiree.entity.name,
+                    text: random.pickArrayItem(list: [
+                      '"Thanks a lot. I\'ll continue to work even harder!"',
+                      '"That went better than I expected, to be honest. Thanks."',
+                      '"Alright! I\'ll get back to it."'
+                    ])
+                  )
+                else 
+                  windowEvent.queueMessage(
+                    speaker: hiree.entity.name,
+                    text: '"...! ...!!"'
+                  );     
                 
                 hiree.setConsistentMood(mood:MOODS.FANTASTIC, days:3);               
                 
@@ -1381,7 +1395,7 @@
       },
       
       simulateShopkeep::(shopkeeper) {
-        @world = import(module:'base/world.mt');
+        
         @party = world.party;      
         when(party.bank.items->size == 0) {
           gained : -1,
@@ -1412,6 +1426,7 @@
         
         
         @:itemsSold  = [];
+        @:itemsSoldItems = [];
         @:itemsPrice   = [];
         @:itemsMarkup  = [];
         @:itemsPopular = [];
@@ -1482,6 +1497,7 @@
               
               @:markup = (((price - (sold.price / STANDARD_REDUCTION_PRICE)) / (sold.price / STANDARD_REDUCTION_PRICE)) * 100)->floor;
               itemsSold->push(value:sold.name);
+              itemsSoldItems->push(value:sold);
               itemsPrice->push(value:g(g:price));
               itemsMarkup->push(value:if (markup == 0) '--' else (if (markup < 0)''+markup else '+'+markup)+'%');
               itemsPopular->push(value:if (isPopular) 'High' else (if (isUnpopular) 'Low' else ''));
@@ -1492,6 +1508,7 @@
         return {
           gained : gained,
           sold : itemsSold,
+          soldItems : itemsSoldItems,
           prices : itemsPrice,
           markup : itemsMarkup,
           popular : itemsPopular
@@ -1505,7 +1522,7 @@
           loading(
             message: 'Ending day...',
             do::{
-              instance.savestate();
+              world.saveWorld();
               onDone();
 
             }
@@ -1517,7 +1534,6 @@
 
         @:dayEndCommit ::{
             
-          @world = import(module:'base/world.mt');
 
           windowEvent.queueMessage(
             text: 'The day is over.'
@@ -1550,12 +1566,18 @@
               if (hiree.entity.isIncapacitated() || spoils->size == 0) ::<= {
                 windowEvent.queueMessage(
                   speaker: hiree.entity.name,
-                  text: '"I\'ve returned, but barely in one piece..."'
+                  text: if (hiree.entity.canSpeakCommon)
+                      '"I\'ve returned, but barely in one piece..."'
+                    else
+                      '"... ....."'
                 );
               } else ::<= {
                 windowEvent.queueMessage(
                   speaker: hiree.entity.name,
-                  text: '"Exploration was a success!"'
+                  text: if (hiree.entity.canSpeakCommon)
+                      '"Exploration was a success!"'
+                    else 
+                      '"...!"'
                 );      
               }          
               
@@ -1578,13 +1600,15 @@
                   }
                   windowEvent.queueReader(
                     animateLines: true,
-                    lines:itemsFound
+                    lines:itemsFound,
+                    colorHints : Item.toColorHints(:spoils)
                   );   
                 }
-                if (world.party.inventory.isFull)
+                if (world.party.inventory.isFull && hiree.entity.canSpeakCommon)
                   windowEvent.queueMessage(
+                    speaker: hiree.entity.name,
                     text:'"I found more stuff, but we didn\'t have any space left to hold it."'
-                  );   
+                  )
               }
               hiree.entity.heal(amount:hiree.entity.stats.HP, silent:true);
               
@@ -1662,6 +1686,7 @@
               @sold = "Items sold by " + hiree.entity.name +  '. Earned: ' + g(g:gained) ;
 
               @:choicesColumns = import(module:'base/widgets/choicescolumns.mt');
+              breakpoint();
               choicesColumns(
                 onGetChoices ::{
                   return [
@@ -1671,6 +1696,7 @@
                     data.markup
                   ]
                 },
+                colorHints : Item.toColorHints(:data.soldItems),
                 prompt: sold,
                 header: ['Item', 'Popularity', 'Sold at...', 'Markup'],
                 leftJustified : [true, true, true, true],
@@ -1720,7 +1746,7 @@
                 @:location = world.island.findField(id);
                 
                 if (location.base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)) ::<= {
-                  rent += (location.data.trader.boughtPrice * 0.07)->ceil;
+                  rent += (location.data.trader.boughtPrice * 0.04)->ceil;
                   @current = location.data.trader.listPrice;
                   current += (((random.number() - 0.5) * 0.05) * location.data.trader.boughtPrice)->floor;
 
@@ -1750,7 +1776,7 @@
                 profit = random.integer(from:(profit * 0.5)->floor, to:(profit * 1.5)->floor);
                 
                 if (state.recession > 0 && random.try(percentSuccess:65))
-                  rent -= profit
+                  rent -= profit*random.float()
                 else
                   rent += profit;
 
@@ -1984,6 +2010,12 @@
                 text: 'You currently have no store front available to be kept by a hiree. Your main shop front must be kept by you. You can outfit your shop with additional store fronts by upgrading it.'
               );
             }
+
+            when(choice-1 == ROLES.SHOPKEEP && hiree.entity.canSpeakCommon == false) ::<= {
+              windowEvent.queueMessage(
+                text: 'This hiree can\'t talk...'
+              );
+            }
             
           
             hiree.role = choice-1;
@@ -1992,7 +2024,7 @@
       },
       
       removeHireeEntity::(entity) {
-        @world = import(module:'base/world.mt');
+        
     
         world.party.remove(member:entity);
 
@@ -2007,16 +2039,22 @@
         
         state.hirees->remove(key:state.hirees->findIndex(value:hiree));
         
-        windowEvent.queueMessage(
-          speaker : hiree.entity.name,
-          text : random.pickArrayItem(
-            list : [
-              '"I think I\'ve had enough here. Have a good life."',
-              '"I don\'t think this is working out how I expected. I think it\'s time we part ways."',
-              '"Okay. That\'s it. No more."'
-            ]
-          ) 
-        );
+        if (hiree.entity.canSpeakCommon) 
+          windowEvent.queueMessage(
+            speaker : hiree.entity.name,
+            text : random.pickArrayItem(
+              list : [
+                '"I think I\'ve had enough here. Have a good life."',
+                '"I don\'t think this is working out how I expected. I think it\'s time we part ways."',
+                '"Okay. That\'s it. No more."'
+              ]
+            ) 
+          )
+        else 
+          windowEvent.queueMessage(
+            speaker : hiree.entity.name,
+            text: '"... ...! ... ....."'
+          );
         
         windowEvent.queueMessage(
           text : hiree.entity.name + ' quits working for you.'
@@ -2033,17 +2071,23 @@
             
             state.hirees->remove(key:state.hirees->findIndex(value:hiree));
             
-            windowEvent.queueMessage(
-              speaker : hiree.entity.name,
-              text : random.pickArrayItem(
-                list : [
-                  '"Yeah, well, it wasn\'t exactly great working for you, either."',
-                  '"Curse it all... How am I going to pay my bills now..."',
-                  '"After all the work I did for you...?"',
-                  '"Figures."'
-                ]
-              ) 
-            );
+            if (hiree.entity.canSpeakCommon)
+              windowEvent.queueMessage(
+                speaker : hiree.entity.name,
+                text : random.pickArrayItem(
+                  list : [
+                    '"Yeah, well, it wasn\'t exactly great working for you, either."',
+                    '"Curse it all... How am I going to pay my bills now..."',
+                    '"After all the work I did for you...?"',
+                    '"Figures."'
+                  ]
+                ) 
+              )
+            else
+              windowEvent.queueMessage(
+                speaker : hiree.entity.name,
+                text : '"... ......? ... .....! ..... ..."'
+              )
             
             windowEvent.queueMessage(
               text : hiree.entity.name + ' walks away sadly...'
@@ -2051,39 +2095,39 @@
           }
         );      
       },
-      sellProperty ::(location) {
+      sellProperty ::(field) {
       
         windowEvent.queueMessage(
-          text: location.ownedBy.name + '\'s ' + location.base.name + ' is currently worth ' + g(g:location.data.trader.listPrice) + '. Once put up for sale, it will no longer generate revenue.'
+          text: field.base.name + ' is currently worth ' + g(g:field.data.trader.listPrice) + '. Once put up for sale, it will no longer generate revenue.'
         );
 
         windowEvent.queueAskBoolean(
-          prompt: 'Sell for ' + g(g:location.data.trader.listPrice) + '?',
+          prompt: 'Sell for ' + g(g:field.data.trader.listPrice) + '?',
           onChoice::(which) {
             when(which == false) empty;
             
             
-            @:index = state.ownedProperties->findIndex(value:location.worldID);
+            @:index = state.ownedProperties->findIndex(value:field.worldID);
             if (index == -1) error(detail: 'No such property');
             state.ownedProperties->remove(key:index);
             
-            state.propertiesForSale->push(value:location.worldID);
+            state.propertiesForSale->push(value:field.worldID);
           
             windowEvent.queueMessage(
-              text: location.ownedBy.name + '\'s ' + location.base.name + ' is now up for sale for ' + g(g:location.data.trader.listPrice) + '.'
+              text: field.base.name + ' is now up for sale for ' + g(g:field.data.trader.listPrice) + '.'
             );
           }
         );
       },
       
       manageProperties ::{
-        @world = import(module:'base/world.mt');
+        
         when(state.ownedProperties->size == 0 && state.propertiesForSale->size == 0)
           windowEvent.queueMessage(
             text: 'You don\'t currently have any properties except your shop.'
           );
 
-        @:locations = [...state.ownedProperties, ...state.propertiesForSale]->map(to:::(value) <- world.island.findLocation(id:value));
+        @:fields = [...state.ownedProperties, ...state.propertiesForSale]->map(to:::(value) <- world.island.findField(id:value));
         @:choicesColumns = import(module:'base/widgets/choicescolumns.mt');
         
 
@@ -2092,12 +2136,12 @@
             @:names = [];
             @:worth = [];
             @:status = [];
-            foreach(locations) ::(i, location) {
-              @:delta = location.data.trader.listPrice - location.data.trader.boughtPrice;
+            foreach(fields) ::(i, field) {
+              @:delta = field.data.trader.listPrice - field.data.trader.boughtPrice;
 
-              names->push(value: location.ownedBy.name + '\'s ' + location.base.name);
-              worth->push(value:g(g:location.data.trader.listPrice) + ' (' + (if(delta > 0) '+' else '') + g(g:delta) + ')');
-              status->push(value: if (state.propertiesForSale->findIndex(value:location.worldID) == -1) 'Owned' else 'For sale');
+              names->push(value: field.base.name);
+              worth->push(value:g(g:field.data.trader.listPrice) + ' (' + (if(delta > 0) '+' else '') + g(g:delta) + ')');
+              status->push(value: if (state.propertiesForSale->findIndex(value:field.worldID) == -1) 'Owned' else 'For sale');
             }
             return [
               names, worth, status
@@ -2112,12 +2156,12 @@
           keep : true,
           onChoice ::(choice) {
             when(choice == 0) empty;            
-            @location = locations[choice-1];
+            @field = fields[choice-1];
       
 
 
             windowEvent.queueChoices(
-              prompt: "Location: " + location.ownedBy.name + '\'s ' + location.name,
+              prompt: "Location: " + field.name,
               leftWeight: 1,
               topWeight: 0.5,
               choices : [
@@ -2127,11 +2171,11 @@
               onChoice::(choice) {
                 when(choice == 0) empty;
                 
-                when(state.propertiesForSale->findIndex(value:location.worldID) != -1)
+                when(state.propertiesForSale->findIndex(value:field.worldID) != -1)
                   windowEvent.queueMessage(
                     text: 'The property is already for sale.'
                   );
-                if (choice == 1) this.sellProperty(location);
+                if (choice == 1) this.sellProperty(field);
               }
             );
           }
@@ -2195,7 +2239,7 @@
       },
       
       preflightCheckStart::(onDone, isShopkeeping) {
-        @world = import(module:'base/world.mt');
+        
         @party = world.party;      
 
         @preflightCheckStart_hireeInPartyWhenShopKeeping :: {
@@ -2284,7 +2328,7 @@
       },
       
       explore ::{
-        @world = import(module:'base/world.mt');
+        
         @party = world.party;      
         windowEvent.queueChoices(
           prompt: 'What next?',
@@ -2311,7 +2355,7 @@
       },
       
       stockShop ::{
-        @world = import(module:'base/world.mt');
+        
         @party = world.party;      
 
         @:shopInventory ::{
@@ -2641,7 +2685,7 @@
       },
       
       finishDay ::(field, island) {
-        @world = import(module:'base/world.mt');
+        
         if (world.time <= 3)
           world.wait(until:4)            
         
@@ -2650,7 +2694,7 @@
       },
 
       startShopDay :: {
-        @world = import(module:'base/world.mt');
+        
         @party = world.party;      
 
         // find shop
@@ -3053,11 +3097,13 @@
       
       // prevents a few ownership issues that can come up naturally 
       // by mixing property ownership and employee hiring
+      /*
       when (entity.owns != empty && trader.isPropertyOwned(location:entity.owns))
         windowEvent.queueMessage(
           speaker: this.name,
           text: random.pickArrayItem(list:this.personality.phrases[Personality.SPEECH_EVENT.ADVENTURE_DENY])
-        );        
+        );
+      */        
 
 
 
@@ -3152,7 +3198,7 @@
     
       @:instance = import(module:'base/instance.mt');
       @:story = import(module:'base/story.mt');
-      @world = import(module:'base/world.mt');
+      
       @:LargeMap = import(module:'base/map/large.mt');
       @party = world.party;      
 
@@ -3191,9 +3237,9 @@
         
         // since both the party members are from this island, 
         // they will already know all its locations
-        foreach(world.island.fields)::(index, field) {
-          field.discover(); 
-        }
+        //foreach(world.island.fields)::(index, field) {
+        //  field.discover(); 
+        //}
         
         
         
@@ -3220,79 +3266,112 @@
 
         party.add(member:p0);
         party.inventory.addGold(amount:250);
+
+
         
-        
-        
-        @:city = island.fields->filter(by::(value) <- value.base.id == 'thetrader:city')[0];      
-        city.loadContent();
-        @:shopEntrance = city.locations->filter(::(value) <- value.portal != empty && value.portal.destinationFieldDatabaseID == 'thetrader:shop')[0];
-        city.map.setPointer(x: shopEntrance.x, y: shopEntrance.y);
-        city.visit();
-
-        // force loading of the shop internals since we'll be spawning in there for out-and-about stuff
-        shopEntrance.portal.use(
-          skipAnimation : true,
-          onLoad::{
-            data.trader = TraderState.new(
-              city,
-              shop:shopEntrance,
-              shopInside : world.field
-            )
-
-            party.inventory.add(item:
-              Item.new(
-                base:Item.database.find(id:'base:gold-pouch'),
-                from:p0
-              )
-            );
-
-              
-              /*
-              //party.inventory.addGold(amount:250000);
-              party.inventory.addGold(amount:2500);
-              
-              world.island.tier = 3;
-              
-              
-              
-              data.trader.addHiree(
-                entity: world.island.newInhabitant(),
-                rate:117
-              );
-              data.trader.addHiree(
-                entity: world.island.newInhabitant(),
-                rate:103
-              );
-              data.trader.addHiree(
-                entity: world.island.newInhabitant(),
-                rate:157
-              );
-                  
-              party.inventory.add(item:
-                Item.new(
-                  base:Item.database.find(id:'Shipment'),
-                  from:p0
-                )
-              );
-
-              party.inventory.add(item:
-                Item.new(
-                  base:Item.database.find(id:'Crate'),
-                  from:p0
-                )
-              );
-              */
-              
-
-            world.island.map.setPointer(x:city.x, y:city.y);
-         
-            instance.savestate();
-            @:Scene = import(module:'base/scene.mt');
-            Scene.start(id:'thetrader:scene_intro', onDone::{          
-              data.trader.dayStart();        
-            });    
+        canvas.freeze();
+        world.island.visit();
+        world.island.travel(skipAnimation:true, onReady::{
+          @city
+          foreach(island.landmarks) ::(k, v) {
+            if (v.base.id == 'thetrader:city')
+              city = v;
           }
-        )
+          
+          world.island.map.setPointer(x:city.x, y:city.y);
+          @:portal = world.island.findLocation(:city.portalID);
+          portal.portal.use(
+            skipAnimation: true,
+            onLoad ::(field) {
+
+              @:shopEntrance = city.field.locations->filter(::(value) <- value.portal != empty && value.portal.destinationFieldDatabaseID == 'thetrader:shop')[0];
+              @:pos = city.field.getLocationPositions(:shopEntrance)[0];
+              // force loading of the shop internals since we'll be spawning in there for out-and-about stuff
+              shopEntrance.portal.use(
+                skipAnimation : true,
+                onReady::{
+                  ::? {
+                    foreach(world.field.locations) ::(k, loc) {
+                      if (loc.base.id == 'base:bed') {
+                        @:pos = loc.field.getLocationPositions(:loc)[0];
+                        loc.field.map.setPointer(
+                          x: pos.x,
+                          y: pos.y
+                        );
+                      }
+                    }
+                  }
+                
+                  windowEvent.queueCustom(
+                    onEnter ::{
+                      canvas.thaw();
+                    }
+                  );              
+                  data.trader = TraderState.new(
+                    city:city.field,
+                    shop:shopEntrance,
+                    shopInside : world.field
+                  )
+
+                  party.inventory.add(item:
+                    Item.new(
+                      base:Item.database.find(id:'base:gold-pouch'),
+                      from:p0
+                    )
+                  );
+
+                    
+                    /*
+                    //party.inventory.addGold(amount:250000);
+                    party.inventory.addGold(amount:2500);
+                    
+                    world.island.tier = 3;
+                    
+                    
+                    
+                    data.trader.addHiree(
+                      entity: world.island.newInhabitant(),
+                      rate:117
+                    );
+                    data.trader.addHiree(
+                      entity: world.island.newInhabitant(),
+                      rate:103
+                    );
+                    data.trader.addHiree(
+                      entity: world.island.newInhabitant(),
+                      rate:157
+                    );
+                        
+                    party.inventory.add(item:
+                      Item.new(
+                        base:Item.database.find(id:'Shipment'),
+                        from:p0
+                      )
+                    );
+
+                    party.inventory.add(item:
+                      Item.new(
+                        base:Item.database.find(id:'Crate'),
+                        from:p0
+                      )
+                    );
+                    */
+                    
+
+                  //world.island.map.setPointer(x:city.x, y:city.y);
+               
+                  world.saveWorld();
+                  @:Scene = import(module:'base/scene.mt');
+                  Scene.start(id:'thetrader:scene_intro', onDone::{          
+                    data.trader.dayStart();        
+                  });    
+                }
+              )
+
+              
+            }
+          );
+        });
       });
     },
 
@@ -3322,91 +3401,117 @@
   },
 
   interactionsPerson : interactionsPerson,
-  interactionsLocation : [
+
+  skipName : false,
+  everyoneIsAFriend : true,
+  // Whether to disable the hunger mechanic. Foods will still exist.
+  ignoreHunger : false,
+  experimental : false,
+  interactionsLocation : [],
+  interactionsField : [
+  
+  
+  ],
+  interactionsWalk : [
     InteractionMenuEntry.new(
       name : 'Buy property',
       keepInteractionMenu: true,
-      filter ::(location) {
-        @world = import(module:'base/world.mt');
+      filter ::(island, field) { 
+        @:field = world.field;
         @:trader = world.scenario.data.trader;      
         when(trader.state.sellingLevel < LEVEL_BUY_PROPERTY) false;
       
-        @:Location = import(module:'base/map/location.mt');
+        @:Field = import(module:'base/map/field.mt');
+        
         return 
-          location.ownedBy != empty && 
-          trader.ownedProperties->findIndex(value:location.worldID) == -1 &&
+          trader.ownedProperties->findIndex(value:field.worldID) == -1 &&
           (
-            location.base.category == Location.CATEGORY.RESIDENTIAL ||
-            location.base.category == Location.CATEGORY.UTILITY ||
-            location.base.category == Location.CATEGORY.BUSINESS
+            field.base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL) ||
+            field.base.hasTraits(:Field.TRAIT.STRUCTURE_BUSINESS) ||
+            field.base.hasTraits(:Field.TRAIT.STRUCTURE_UTILITY)
           )
         ;
       },
           
-      select::(location) {
-        @world = import(module:'base/world.mt');
-        @:trader = world.scenario.data.trader;
+      select::(field, island) {
         
-        when(location.ownedBy == empty)
+        @:trader = world.scenario.data.trader;
+        @:Field = import(module:'base/map/field.mt');
+        
+        // Losing the ownership aspect... we need a structure class 
+        // to provide structure-based information, i.e. an owner that 
+        // isnt necessarily tied to the presence of an ownedBy within a location
+        /*when(location.ownedBy == empty)
           windowEvent.queueMessage(
             text: 'This property\'s owner is currently not present.'
           );
-          
+        */
         
-        when(trader.ownedProperties->findIndex(value:location.worldID) != -1)
+        when(trader.ownedProperties->findIndex(value:field.worldID) != -1)
           windowEvent.queueMessage(
             text: 'This property is already owned by you.'
           );
 
-        @:Location = import(module:'base/map/location.mt');
-        if (location.data.trader == empty)
-          location.data.trader = {};
+        if (field.data.trader == empty)
+          field.data.trader = {};
          
         // generate list price   
-        if (location.data.trader.listPrice == empty) ::<= {
-          @basePrice = match(location.base.category) {
+        if (field.data.trader.listPrice == empty) ::<= {
+          @basePrice = match(true) {
             // residential properties can be bought, and thee owners become 
             // tennants
-            (Location.CATEGORY.RESIDENTIAL): random.pickArrayItem(list:[9000, 12000, 8000, 14000, 5000]),
-            (Location.CATEGORY.BUSINESS): random.pickArrayItem(list:[100000, 120000, 89000, 160000]),
-            (Location.CATEGORY.UTILITY): random.pickArrayItem(list:[30000, 35000, 22000, 45000])
+            
+            (field.base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL)): random.pickArrayItem(list:[9000, 12000, 8000, 14000, 5000]),
+            (field.base.hasTraits(:Field.TRAIT.STRUCTURE_BUSINESS)): random.pickArrayItem(list:[100000, 120000, 89000, 160000]),
+            (field.base.hasTraits(:Field.TRAIT.STRUCTURE_UTILITY)): random.pickArrayItem(list:[30000, 35000, 22000, 45000])
           }
           
-          location.data.trader.listPrice = random.integer(from:(basePrice * 0.8)->floor, to:(basePrice * 1.2)->floor);
+          field.data.trader.listPrice = random.integer(from:(basePrice * 0.8)->floor, to:(basePrice * 1.2)->floor);
         }
-
+        @:listPrice = if (trader.inRecession)
+          (field.data.trader.listPrice * 0.75)->ceil
+        else 
+          field.data.trader.listPrice
+        /*
         windowEvent.queueMessage(
           text: location.ownedBy.name + '\'s ' + location.base.name + ' is available for purchase for ' + g(g:location.data.trader.listPrice) + '.'
         );
-        
-        when(world.party.inventory.gold < location.data.trader.listPrice)
+        */
+        windowEvent.queueMessage(
+          text: field.name + ' is available for purchase for ' + g(g:listPrice) + '. ' +
+          if (trader.inRecession) 
+            "This looks to be considerably lower than its actual worth due to the current recession. It is probably being sold at a loss."
+          else
+            ""
+        );
+        when(world.party.inventory.gold < listPrice)
           windowEvent.queueMessage(
             text: 'The party cannot afford to buy this property.'
           );
 
         windowEvent.queueAskBoolean(
-          prompt: 'Buy property for ' + g(g:location.data.trader.listPrice) + '?',
+          prompt: 'Buy property for ' + g(g:listPrice) + '?',
           onChoice::(which) {
             when(which == false) empty;
             
             world.party.addGoldAnimated(
-              amount: -location.data.trader.listPrice,
+              amount: -listPrice,
               onDone ::{
 
-                location.data.trader.boughtPrice = location.data.trader.listPrice;
+                field.data.trader.boughtPrice = listPrice;
 
                 
                 @:trader = world.scenario.data.trader;
-                trader.ownedProperties->push(value: location.worldID);
+                trader.ownedProperties->push(value: field.worldID);
 
-                if (location.data.trader.listPrice > 100000)
+                if (listPrice > 100000)
                   trader.state.accolade_boughtBusinessOver100000G = true;
 
                 windowEvent.queueMessage(
-                  text: 'Congratulations! You now own ' + location.ownedBy.name + '\'s ' + location.base.name + '.'
+                  text: 'Congratulations! You now own the ' + field.name + '.'
                 );
                 
-                if (location.base.category == Location.CATEGORY.RESIDENTIAL)
+                if (field.base.hasTraits(:Field.TRAIT.STRUCTURE_RESIDENTIAL))
                   windowEvent.queueMessage(
                     text: 'This residence will pay you rent daily based on a percentage of the price you bought it at.'
                   )
@@ -3422,17 +3527,10 @@
           
         
       }
-    )
-  ],
-  skipName : false,
-  everyoneIsAFriend : true,
-  // Whether to disable the hunger mechanic. Foods will still exist.
-  ignoreHunger : false,
-  experimental : false,
+    ),
 
-  interactionsField : [],
-  interactionsWalk : [
-    commonInteractions.walk.check,
+
+
     InteractionMenuEntry.new(
       name: 'Finances',
       keepInteractionMenu: true,
@@ -3444,6 +3542,7 @@
     ),
     commonInteractions.walk.party,
     commonInteractions.walk.inventory,
+    commonInteractions.walk.eatAMeal,
     InteractionMenuEntry.new(
       name: 'Finish Day',
       keepInteractionMenu: true,
@@ -3460,7 +3559,7 @@
           prompt: 'Wait until next day to open shop / explore?',
           onChoice::(which) {
             when(which == false) empty;
-            @world = import(module:'base/world.mt');
+            
             world.scenario.data.trader.finishDay(field);             
           }
         );
@@ -3534,7 +3633,7 @@
     ),
     
     Accolade.new(
-      message: 'Voted best place to work on the island*! (* by our employees)',
+      message: 'Voted best shop on the island*! (* by our staff)',
       info: 'Agree to a wage of over 1,000G.',
       condition ::(world) <- world.scenario.data.trader.state.accolade_raiseOver1000G
     ),
@@ -3585,7 +3684,7 @@
   ],
   
   reportCard :: {
-    @world = import(module:'base/world.mt');
+    
     @trader = world.scenario.data.trader;
     return 
       'Days taken  : ' + trader.state.days + '\n' +
@@ -3766,33 +3865,72 @@
   
     @:Island = import(module:'base/map/island.mt');
     @:FieldEvent = import(module:'base/event/field.mt');
+    @:Landmark = import(module:'base/map/landmark.mt');
+
+    Landmark.database.newEntry(
+      data : {
+        name : 'Home City',
+        id: 'thetrader:city',
+        legendName : 'City',
+        fieldID : 'thetrader:city',
+        symbol: '|',
+        blueprint : import(:'assets/maps/landmarks/town.json'),
+        events : {
+        
+        }
+      }
+    );
+
+    Landmark.database.newEntry(
+      data : {
+        name : 'Eternal Shrine',
+        id: 'thetrader:eternal-shrine',
+        legendName : 'Shrine',
+        fieldID : 'thetrader:eternal-shrine',
+        symbol: 'M',
+        blueprint : import(:'assets/maps/landmarks/town.json'),
+        events : {
+          
+        }
+      }
+    );
+
+
 
     Island.database.newEntry(
       data : {
         id : 'thetrader:starting-island',
-        requiredFields : [
-          'thetrader:city',
-          'base:town',
-          'base:wyvern-gate',
-          'thetrader:eternal-shrine',
-          'base:mine',
-        ],
-        possibleFields : [
-          
-        ],
-        minAdditionalFieldCount : 0,
-        maxAdditionalFieldCount : 0,
+        landmarks : random.Quota.create(
+          required : [
+            'thetrader:city',
+            'base:town',
+            'base:wyvern-gate',
+            'thetrader:eternal-shrine',
+            'base:mine',
+            'base:cave'
+          ]
+        ),
+        events : random.Quota.create(
+          required : [
+            'base:bbq',
+            'base:weather:1',
+            'base:camp-out',
+            'base:encounter:normal'      
+          ]
+        ),
+
         minSize : 50,//80,
         maxSize : 80, //130,
-        events : [
-          'base:bbq',
-          'base:weather:1',
-          'base:camp-out',
-          'base:encounter:normal'      
-        ],
-        possibleSceneryCharacters : [
-          '╿', '.', '`', '^', '░'
-        ],
+        biomes : random.Quota.create(
+          required : [
+            'base:plains',
+            'base:forest',
+            'base:wildflower',
+            'base:mountains',
+            'base:thick-forest',
+            //'╿', '.', '^', ',', 'Y'
+          ]
+        ),
         traits : Island.TRAIT.SPECIAL,
         
         overrideSpecies : empty,
@@ -3814,73 +3952,78 @@
         legendName : 'City',
         symbol : '|',
         rarity : 5,
-        minObjects : 12,
-        maxObjects : 17,
         traits :
           Field.TRAIT.UNIQUE |
           Field.TRAIT.GUARDED |
           Field.TRAIT.PEACEFUL | 
           Field.TRAIT.CAN_SAVE,
-        eventCounts : [0],
-        events : {},
+        fieldEvents : random.Quota.create(),
         eventPreference : FieldEvent.KIND.PEACEFUL,
         fieldType : Field.TYPE.STRUCTURE,
-        requiredEvents : [],
-        possibleObjects : [
-          {
-            name : 'Home',
-            symbol: ' ',
-            id:'base:home-inside', rarity:20
-          },
-          //{id:'inn', rarity: 3},
-          //{id:'guild', rarity: 25}
-          //{id:'tavern', rarity: 100}
-          //{id:'school', rarity: 7}
-        ],
-        requiredObjects : [
-          {
-            name : 'Shop',
-            symbol: '$',
-            id: 'base:shop-inside'
-          },
-          {
-            name : 'Your Shop',
-            symbol: '$',
-            id: 'thetrader:shop'
-          },
-          {
-            name : 'Shop',
-            symbol: '$',
-            id: 'base:shop-inside'
-          },
-          {
-            name : 'Tavern',
-            symbol: '&',
-            id: 'base:tavern-inside'
-          },
-          {
-            name : 'Blacksmith',
-            symbol: '/',
-            id: 'base:blacksmith-inside'
-          },
+
+        objects : random.Quota.create(
+          min : 12,
+          max : 17,
+
+          possible : [
+            {value:{
+              name : 'Home',
+              symbol: ' ',
+              id:'base:home-inside', rarity:20
+            }, rarity:1},
+            //{id:'inn', rarity: 3},
+            //{id:'guild', rarity: 25}
+            //{id:'tavern', rarity: 100}
+            //{id:'school', rarity: 7}
+          ],
+          required : [
+            {
+              name : 'Shop',
+              symbol: '$',
+              id: 'base:shop-inside'
+            },
+            {
+              name : 'Your Shop',
+              symbol: '$',
+              id: 'thetrader:shop'
+            },
+            {
+              name : 'Shop',
+              symbol: '$',
+              id: 'base:shop-inside'
+            },
+            {
+              name : 'Tavern',
+              symbol: '&',
+              id: 'base:tavern-inside'
+            },
+            {
+              name : 'Blacksmith',
+              symbol: '/',
+              id: 'base:blacksmith-inside'
+            },
 
 
 
-          //'base:arts-tecker',
-          //'base:arena',
-          //'base:inn',
-          //'base:school',
-          //'base:school',
-          //'base:blacksmith'  ,
-          //'base:auction-house'    
-        ],
+            //'base:arts-tecker',
+            //'base:arena',
+            //'base:inn',
+            //'base:school',
+            //'base:school',
+            //'base:blacksmith'  ,
+            //'base:auction-house'    
+          ]
+        ),
+        
         mapHint : {
           roomSize: 30,
           roomAreaSize: 5,
           roomAreaSizeLarge: 7,
           emptyAreaCount: 18,
           wallCharacter : '|'
-        }
+        },
+        
+        events : {}
       }
     )
 
@@ -3902,17 +4045,11 @@
           Field.TRAIT.CAN_SAVE |
           Field.TRAIT.NOTHING_HIDDEN |
           Field.TRAIT.STRUCTURE_BUSINESS,
-        eventCounts : [0],
         eventPreference : FieldEvent.KIND.PEACEFUL,
+        
+        fieldEvents : random.Quota.create(),
+        objects : random.Quota.create(),        
 
-        minObjects : 0,
-        maxObjects : 0,
-        possibleObjects : [
-        ],
-        requiredObjects : [
-        ],
-        requiredEvents : [
-        ],
         mapHint: {
         },
         events : {
@@ -3933,38 +4070,47 @@
           Field.TRAIT.UNIQUE |
           Field.TRAIT.POINT_OF_NO_RETURN |
           Field.TRAIT.EPHEMERAL,
-        eventCounts : [0, 1, 2, 3, 1, 2, 3],
+          
+        fieldEvents : random.Quota.create(
+          quotas : [0, 1, 2, 3, 1, 2, 3],
+          required : [
+            'base:item-specter',
+          ]          
+        ),
+
+        objects : random.Quota.create(
+          min:5,
+          max:7,
+          possible : [
+      //          {id: 'Stairs Down', rarity:1},
+            {value:{id: 'base:fountain'}, rarity:18},
+            {value:{id: 'base:potion-shop'}, rarity: 17},
+            {value:{id: 'base:enchantment-stand'}, rarity: 18},
+            {value:{id: 'base:wyvern-statue'}, rarity: 15},
+            {value:{id: 'base:magic-chest'}, rarity: 80},
+            {value:{id: 'base:small-chest'}, rarity: 17},
+
+            {value:{id: 'base:healing-circle'}, rarity:35},
+
+            {value:{id: 'base:clothing-shop'}, rarity: 100},
+            {value:{id: 'base:fancy-shop'}, rarity: 50}
+
+          ],
+          required : [
+            {id:'base:stairs-down'},
+            {id:'base:item'},
+            {id:'base:item'},
+            {id:'base:warp-point'},
+
+          ]
+        ),
+
+        
+        
         eventPreference : FieldEvent.KIND.HOSTILE,
-        events : {},
 
-        minObjects : 1,
-        maxObjects : 3,
         fieldType : Field.TYPE.DUNGEON,
-        requiredEvents : [
-          'base:item-specter',
-        ],
-        possibleObjects : [
-    //          {id: 'Stairs Down', rarity:1},
-          {id: 'base:fountain', rarity:18},
-          {id: 'base:potion-shop', rarity: 17},
-          {id: 'base:enchantment-stand', rarity: 18},
-          {id: 'base:wyvern-statue', rarity: 15},
-          {id: 'base:magic-chest', rarity: 80},
-          {id: 'base:small-chest', rarity: 17},
 
-          {id: 'base:healing-circle', rarity:35},
-
-          {id: 'base:clothing-shop', rarity: 100},
-          {id: 'base:fancy-shop', rarity: 50}
-
-        ],
-        requiredObjects : [
-          {id:'base:stairs-down'},
-          {id:'base:item'},
-          {id:'base:item'},
-          {id:'base:warp-point'},
-
-        ],
         mapHint:{
           layoutType: DungeonMap.LAYOUT_DELTA
         },
@@ -3985,24 +4131,15 @@
         traits : 
           Field.TRAIT.UNIQUE |
           Field.TRAIT.PEACEFUL,
-        eventCounts : [0],
         eventPreference : FieldEvent.KIND.PEACEFUL,
-        events : {},
 
-        minObjects : 2,
-        maxObjects : 2,
         fieldType : Field.TYPE.DUNGEON,
-        requiredEvents : [
-        ],
-        possibleObjects : [
-        ],
-        requiredObjects : [
-          {
-            name: 'Wyvern Throne',
-            symbol: 'W',
-            id: 'thetrader:fortune-throne'
-          }
-        ],
+        objects : random.Quota.create(
+          required : [
+            {id: 'thetrader:fortune-throne'},
+          ]
+        ),
+        fieldEvents : random.Quota.create(),
         
         mapHint : {
           roomSize: 20,
@@ -4401,7 +4538,7 @@
               onDone ::(name) {
                 @:world = import(module:'base/world.mt')
                 world.setWish(wish:name);
-                instance.savestate();
+                world.saveWorld();
                 (import(module:'base/accolade/newrecord.mt'))(wish:name);
               }
             );

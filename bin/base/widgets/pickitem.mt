@@ -89,7 +89,7 @@ return ::(
   tabbed,
   onGetFooter,
   includeLoot,
-  onGetExtraColumns,
+  onGetExtra,
   maxHeight
 ) {
   @names = []
@@ -234,7 +234,7 @@ return ::(
       headerReal->push(:'Price');
     }
 
-    if (onGetExtraColumns != empty) {
+    if (onGetExtra != empty) {
       headerReal = [...headerReal, ...extraHeader];
     }
 
@@ -266,8 +266,13 @@ return ::(
         out->push(:gold(:value));
       }
         // custom
-      if (onGetExtraColumns != empty) {
-        headerReal = [...headerReal, ...extraHeader];
+      if (onGetExtra != empty) {
+        for(2, headerReal->size) ::(k, v) {
+          out->push(:onGetExtra(
+            header : v,
+            item : value
+          ));        
+        }
       } 
       return out
     }

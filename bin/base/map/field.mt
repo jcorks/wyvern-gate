@@ -1173,7 +1173,7 @@ Field.database.newEntry(
 
 Field.database.newEntry(
   data: {
-    name: 'Shop: Inside',
+    name: 'Shop',
     id: 'base:shop-inside',
     symbol : '$',
     fieldType : TYPE.BLUEPRINT_SINGLE(:'assets/maps/roomtest.json'),
@@ -1198,7 +1198,7 @@ Field.database.newEntry(
 
 Field.database.newEntry(
   data: {
-    name: 'Blacksmith: Inside',
+    name: 'Blacksmith Shop',
     id: 'base:blacksmith-inside',
     symbol : '/',
     fieldType : TYPE.BLUEPRINT_SINGLE(:'assets/maps/blacksmith.json'),
@@ -1224,7 +1224,7 @@ Field.database.newEntry(
 
 Field.database.newEntry(
   data: {
-    name: 'Tavern: Inside',
+    name: 'Tavern',
     id: 'base:tavern-inside',
     symbol : '&',
     fieldType : TYPE.BLUEPRINT_SINGLE(:'assets/maps/tavern.json'),
@@ -1251,7 +1251,7 @@ Field.database.newEntry(
 
 Field.database.newEntry(
   data: {
-    name: 'Home: Inside',
+    name: 'Home',
     id: 'base:home-inside',
     symbol : '',
     fieldType : TYPE.BLUEPRINT_SINGLE(:'assets/maps/home.json'),
@@ -1306,7 +1306,7 @@ Field.database.newEntry(
 
 Field.database.newEntry(
   data: {
-    name: 'Home: Inside',
+    name: 'Home',
     id: 'base:home-inside-start',
     symbol : '',
     fieldType : TYPE.BLUEPRINT_SINGLE(:'assets/maps/home-chosen.json'),
@@ -2046,6 +2046,7 @@ Field.database.newEntry(
       //
       // skipAnimation is whether to skip the transition from the travel
       travel ::(onLoad, onReady, startAnimationRenderable, skipAnimation) {  
+      
         when(this == this.island.midmap) 
           this.island.travel(onLoad, onReady, startAnimationRenderable, skipAnimation);
 
