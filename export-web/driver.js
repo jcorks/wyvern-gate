@@ -109,7 +109,7 @@
     matte.setExternalFunction('external_onListSlots', ['a', 'b'], function(fn, args) {
         const names = Worker.list();
         const argsA = [];
-        
+       
         for(var i = 0; i < names.length; ++i) {
             argsA.push(
                 matte.store.createString(
@@ -197,37 +197,48 @@
     const bfs_q = [];
     const bfs_visited = [];
     matte.setExternalFunction('wyvern_gate__native__bfs', [
-        "width",    
-        "height",
         "scenery",
-        "start",
-        "goal",
+        "startX",
+        "startY",
+        "goalX",
+        "goalY",
         "corners"     
     ], function(fn, args) {
         const store = matte.store;
 
-        const width  = store.valueAsNumber(args[0]);
-        const height = store.valueAsNumber(args[1]);
-        const scenery = args[2];
-        const start = store.valueAsNumber(args[3]);
-        const goal = store.valueAsNumber(args[4]);
+        const scenery = args[0];
+        const startX = store.valueAsNumber(args[1]);
+        const startY = store.valueAsNumber(args[2]);
+        const goalX = store.valueAsNumber(args[3]);
+        const goalY = store.valueAsNumber(args[4]);
         const corners = store.valueAsBoolean(args[5]);
     
+        const posToID = function(x, y) {
+          return {id: ''+x+','+y, x:x, y:y};
+        }
+        
+        const isIDEqual = function(a, b) {
+          return a.id == b.id
+        }
     
         const aStarNewNode = function(x, y) {
-            const id = x + y*width;
-            const sceneryValue = store.valueObjectArrayAtUnsafe(scenery, id);
+            const sceneryValue = matte.callFunction(
+                scenery, 
+                [store.createNumber(x), store.createNumber(y)],
+                ['x', 'y']
+            );
             const sceneryValueNumber = store.valueAsNumber(sceneryValue);
-            if (!(sceneryValueNumber & 0x010000) && x >= 0 && y >= 0 && x < width && y < height)
-                return id;
+            if (!(sceneryValueNumber & 0x010000))
+                return posToID(x, y);
+            return {x:0xffffffff, y:0xffffffff}
         }
 
         var aStarGetNeighbors;
         if (corners) {
             aStarGetNeighbors = function(neighbors, current) {
                 neighbors.length = 0;
-                const x = current%width;
-                const y = Math.floor(current/width);
+                const x = current.x;
+                const y = current.y;
                 
                 var i;
                 i = aStarNewNode(x+1, y+1); if (i != undefined) neighbors.push(i);
@@ -244,8 +255,8 @@
         } else {
             aStarGetNeighbors = function(neighbors, current) {
                 neighbors.length = 0;
-                const x = current%width;
-                const y = Math.floor(current/width);
+                const x = current.x;
+                const y = current.y;
                 
                 var i;
                 i = aStarNewNode(x-1, y  ); if (i != undefined) neighbors.push(i);
@@ -261,15 +272,16 @@
         const q = bfs_q;
         q.length = 0;
         
-        const visited = bfs_visited;
-        visited.length = 0;
+        const visited = {};
         
 
             
-        if (start == goal) return store.createEmpty();
+        if (startX == goalX && startY == goalY) return store.createEmpty();
         var qIter = 0;
         const neighbors = [];
-        visited[start] = start;
+        const start = posToID(startX, startY);
+        const goal = posToID(goalX, goalY);
+        visited[start.id] = start;
         q.push(start);
         
         while(qIter < q.length) {
@@ -277,28 +289,31 @@
             qIter +=1;
 
 
-            if (v == goal) {
+            if (isIDEqual(v, goal)) {
                 // build path
                 var a = v;
                 var last;
                 const returnOut = [];
                 for(;;) {
-                    const aValue = store.createNumber(a);
-                    returnOut.push(aValue);
+                    const aValueX = store.createNumber(a.x);
+                    returnOut.push(aValueX);
+
+                    const aValueY = store.createNumber(a.y);
+                    returnOut.push(aValueY);
                     
-                    if (visited[a] == start) {
+                    if (isIDEqual(visited[a.id], start)) {
                         return store.createObjectArray(returnOut);
                     }                    
                     
-                    a = visited[a];
+                    a = visited[a.id];
                 }
             }
             aStarGetNeighbors(neighbors, v)
             for(var i = 0; i < neighbors.length; ++i) {
                 const w = neighbors[i];
-                if (visited[w]) continue;
+                if (visited[w.id]) continue;
                 
-                visited[w] = v; // parent
+                visited[w.id] = v; // parent
                 q.push(w);
             }
         }
